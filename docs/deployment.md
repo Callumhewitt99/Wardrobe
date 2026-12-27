@@ -1,9 +1,17 @@
-# Local development and deployment boundary
+# Local hosting and private owner setup
 
-WP-00 is a local development scaffold, not a production deployment. See README for owner-run restore, build, and startup commands. Both API and Angular preview defaults bind to loopback only. No reverse proxy, firewall change, router port, public URL, container deployment, or remote service is configured.
+WP-00 was accepted by the owner. WP-01 adds the owner/authentication backend in source; no runtime, OS-permission, database, certificate, or production acceptance is claimed. The owner requested no builds or tests during implementation.
 
-A public Git repository does not make the running app suitable for public access. Do not use personal photos or runtime data in this preview. DATA_ROOT will hold private SQLite/assets/jobs in later packages and must remain outside web roots with appropriate host permissions. WP-00 only validates the setting and does not create or serve it.
+See README for owner-run build, setup/reset, and HTTPS startup commands. Run owner commands and the API under the same operating-system account and DATA_ROOT. Owner commands require an interactive console, collect masked password input, and do not accept redirected input or password arguments. No registration or reset operation is reachable over HTTP.
 
-Phone access requires the later authentication package plus owner-approved trusted LAN HTTPS. Do not turn off certificate validation or use a public development tunnel. LAN enablement and arbitrary Kestrel endpoint configuration are deliberately rejected in this scaffold.
+DATA_ROOT must be a dedicated directory outside both wwwroot and any configured web root. Filesystem roots and application ancestors are rejected. First use requires an absent or empty directory; managed directories receive a .threadkeep-data marker. An unrelated nonempty directory is refused instead of having its permissions changed. Do not repurpose a photo library or home directory.
 
-Backup/restore and local owner setup/reset commands do not exist yet. Durable storage begins in WP-01/WP-02; consistent SQLite plus asset snapshots, restore validation, Windows hosting, and actual-device HTTPS/camera acceptance belong to WP-09. Do not copy a live database or imply these capabilities have been verified.
+At actual startup/setup, the code applies owner-only Windows ACLs or Unix 0700 directories/0600 files and rejects symbolic links/reparse points. Managed contents are wardrobe.db, keys/, objects/, and the local setup lock. SQLite journals inherit the private directory boundary. Windows Data Protection keys use current-user DPAPI; Unix key protection relies on filesystem permissions. Host administrators remain trusted. Do not put this directory in the public source repository.
+
+The database is created only by owner setup. Setup uses fresh-schema EnsureCreatedAsync and refuses an existing owner. It neither upgrades an existing schema nor deletes data. There are no migration, drop, automatic reset, or backup commands. Password reset updates the password/security stamp and revokes sessions transactionally.
+
+Use a trusted development HTTPS certificate for local authentication. The https launch profile binds https://localhost:7080 plus the HTTP health endpoint on 5080. The local/fake profiles retain the anonymous HTTP preview; they cannot authenticate securely. Never disable certificate validation or send a password over HTTP. The current Angular UI remains a shell; its HTTP dev proxy is for health checks, not an authentication flow.
+
+LAN/public binding remains disabled even though an auth backend now exists. Phone/LAN access needs later trusted HTTPS/reverse-proxy configuration, narrow firewall rules, owner opt-in, and actual-device review. No tunnel, router port, firewall change, deployment, or external integration is configured by this work.
+
+Backup/restore, schema upgrades, full security review, Windows service hosting, and iPhone acceptance remain later work. Do not copy an active database as a claimed consistent backup, delete an existing data root to resolve a schema mismatch, or publish personal runtime files.

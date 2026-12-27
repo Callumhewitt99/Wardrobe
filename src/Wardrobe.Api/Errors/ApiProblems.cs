@@ -12,15 +12,24 @@ public static class ApiProblems
         var status = problem.Status ?? StatusCodes.Status500InternalServerError;
         problem.Extensions.TryAdd("code", CodeFor(status));
         problem.Extensions["traceId"] = Activity.Current?.Id ?? context.TraceIdentifier;
-        problem.Detail = MessageFor(status);
+        problem.Detail ??= MessageFor(status);
         context.Response.Headers.CacheControl = "no-store";
     }
 
-    public static Task WriteAsync(HttpContext context, int status)
+    public static ProblemDetails Create(HttpContext context, int status, string? code = null, string? detail = null)
     {
-        var problem = new ProblemDetails { Status = status, Title = ReasonPhrases.GetReasonPhrase(status) };
+        var problem = new ProblemDetails { Status = status, Title = ReasonPhrases.GetReasonPhrase(status), Detail = detail };
+        if (code is not null) problem.Extensions["code"] = code;
         Enrich(context, problem);
-        context.Response.StatusCode = status;
+        return problem;
+    }
+
+    public static Task WriteAsync(HttpContext context, int status) => WriteAsync(context, Create(context, status));
+
+    public static Task WriteAsync(HttpContext context, ProblemDetails problem)
+    {
+        Enrich(context, problem);
+        context.Response.StatusCode = problem.Status ?? StatusCodes.Status500InternalServerError;
         // Write the API contract directly instead of negotiating against browser Accept headers.
         return context.Response.WriteAsJsonAsync(problem, options: (JsonSerializerOptions?)null,
             contentType: "application/problem+json", cancellationToken: context.RequestAborted);

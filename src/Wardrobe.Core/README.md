@@ -1,3 +1,5 @@
 # Core
 
-Domain entities, controlled values, and authoritative eligibility rules belong here as their work packages become eligible. No HTTP, EF Core, provider SDK, or filesystem dependencies. WP-00 reserves this boundary without adding WP-01 entities.
+Domain entities and controlled values for the owner, wardrobe, processing records, outfits/wear snapshots, and trips/packing. Owner preferences are stored on Owner. OwnerSession supports explicit session revocation.
+
+This project has no EF Core, HTTP, filesystem, or AI SDK dependency. Persistence mapping and ownership/write guards live in Infrastructure; use-case eligibility and feature operations arrive in their work packages.

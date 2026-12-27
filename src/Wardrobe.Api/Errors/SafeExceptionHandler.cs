@@ -1,4 +1,6 @@
 using Microsoft.AspNetCore.Diagnostics;
+using Wardrobe.Application.Contracts;
+using Wardrobe.Application.Security;
 
 namespace Wardrobe.Api.Errors;
 
@@ -7,6 +9,24 @@ public sealed class SafeExceptionHandler(ILogger<SafeExceptionHandler> logger) :
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken cancellationToken)
     {
+        if (exception is BadHttpRequestException { StatusCode: >= 400 and < 500 } badRequest)
+        {
+            await ApiProblems.WriteAsync(context, badRequest.StatusCode);
+            return true;
+        }
+        if (exception is OwnerSetupRequiredException)
+        {
+            await ApiProblems.WriteAsync(context, ApiProblems.Create(context, 503, "owner_setup_required",
+                "Complete local owner setup on the host before signing in."));
+            return true;
+        }
+        if (exception is ConcurrencyConflictException conflict)
+        {
+            var problem = ApiProblems.Create(context, 409, "stale_version");
+            if (conflict.CurrentVersion is long version) problem.Extensions["currentVersion"] = version;
+            await ApiProblems.WriteAsync(context, problem);
+            return true;
+        }
         // Avoid logging exception messages, which may contain paths or user/provider data.
         logger.LogError("Unhandled request failure. Type={ExceptionType}; traceId={TraceId}",
             exception.GetType().Name, context.TraceIdentifier);

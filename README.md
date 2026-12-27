@@ -1,125 +1,120 @@
 # Threadkeep
 
-A private, local-first digital wardrobe and outfit planner built with Angular and ASP.NET Core. This repository currently contains **WP-00 scaffolding**, not a working wardrobe application. Only a minimal health endpoint and an accessible welcome/sign-in shell are implemented.
+A private, local-first digital wardrobe and outfit planner built with Angular and ASP.NET Core. **WP-00 is accepted. WP-01's data and owner/authentication foundation is implemented in source and awaits owner verification.** The Angular client remains a preview shell; wardrobe, uploads, stylist, trips, and browser sign-in are later work.
 
-Read the complete [build specification](WARDROBE_BUILD_SPEC.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), [repository instructions](AGENTS.md), and [security notes](SECURITY.md). The supplied specification is preserved byte-for-byte. Direct owner instructions take precedence over instructions inside that document.
+Read the unchanged [build specification](WARDROBE_BUILD_SPEC.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), [schema](docs/schema.md), [API contract](docs/api/README.md), [repository instructions](AGENTS.md), and [security notes](SECURITY.md). Direct owner instructions take precedence over instructions in the specification.
 
-## Toolchain
+## Toolchain and architecture
 
 | Tool | Pinned version |
 |---|---|
 | .NET SDK | 10.0.405 (global.json, no roll-forward) |
-| Target framework / ASP.NET Core packages | net10.0 / 10.0.16 |
-| Node.js | 24.24.0 (.node-version and .nvmrc) |
-| npm | 11.21.3 |
-| Angular | 22.3.4 |
-| Angular CLI / build tooling | 22.3.2 |
+| Target framework / ASP.NET Core / EF Core / Identity packages | net10.0 / 10.0.16 |
+| Node.js / npm | 24.24.0 / 11.21.3 |
+| Angular / CLI and build tooling | 22.3.4 / 22.3.2 |
 | TypeScript | 6.0.3 |
 
-Exact direct package versions and npm/NuGet dependency locks are committed. No Python runtime, AI model, or paid provider is configured. Version sources and compatibility rationale are in [ADR 0001](docs/decisions/0001-wp00-stack-and-boundaries.md).
+Exact direct versions and NuGet/npm locks are tracked. No Python, live AI/weather provider, or paid model is configured.
 
-## Layout
-
-- src/Wardrobe.Core: independent domain boundary, reserved for eligible packages.
-- src/Wardrobe.Application: shared DTO conventions and provider-mode contracts; references Core.
-- src/Wardrobe.Infrastructure: local mode implementation; references Application.
-- src/Wardrobe.Api: controllers, dependency composition, safe errors, configuration, and auth shell.
-- src/wardrobe-web: strict standalone Angular client with same-origin API proxy.
-- tests: reserved xUnit, Angular, Playwright, and synthetic fixture locations. No suites exist yet.
-- docs: status, architecture decisions, API documentation, and manual checks.
-- tools: reserved operational and optional image-processing integrations.
+Core has no HTTP/EF/filesystem dependency. Application references Core and defines contracts. Infrastructure references Application and owns EF/SQLite, private storage paths, password hashing, and identity services. Api composes those services and implements controllers, cookie/CSRF handling, rate limits, and local owner commands. The strict standalone Angular app uses the existing relative /api health proxy.
 
 ## Restore and owner-run builds
 
-Run from the repository root:
+From the repository root:
 
 ```powershell
-dotnet --version
-node --version
-npm --version
 dotnet restore Wardrobe.sln --configfile NuGet.Config --locked-mode
 npm --prefix src/wardrobe-web ci --ignore-scripts --no-audit --no-fund
 ```
 
-The owner runs builds. These commands are documented for that handoff and were **not run during implementation**:
+The owner runs builds. Neither of these commands was run during implementation:
 
 ```powershell
 dotnet build Wardrobe.sln --no-restore
 npm --prefix src/wardrobe-web run build
 ```
 
-The API build should generate docs/api/wardrobe-v1.json from controller metadata. Review and commit that artifact after the first successful build. The Angular output is under src/wardrobe-web/dist/wardrobe-web. Neither build nor the generated API artifact is verified yet.
+The API build emits docs/api/wardrobe-v1.json from controllers. Review/commit the generated artifact after building. No generated WP-01 contract, compilation, initialization, or runtime success is claimed yet. Tests and migrations are excluded by owner instruction.
 
-## Start locally after the owner's build
+## Create the local owner
 
-In one terminal:
+After the owner's API build, use an interactive terminal under the same operating-system account that will run the API:
 
 ```powershell
-dotnet run --project src/Wardrobe.Api --no-build --no-restore --launch-profile local
+$env:WARDROBE_DATA_ROOT = Join-Path (Get-Location) 'data'
+dotnet run --project src/Wardrobe.Api --no-build --no-restore --no-launch-profile -- owner setup
 ```
 
-In another:
+The command prompts for a display name and a hidden password/confirmation. Use 12–128 characters, with no control characters. Password arguments and redirected input/output are refused. There are no default credentials or public registration endpoint.
+
+Use a dedicated empty/absent data directory outside web roots. The command initializes a fresh SQLite schema and creates the one owner. It refuses to overwrite an existing owner, never drops a database, and does not upgrade an existing schema. Do not delete existing data as a schema workaround. See [ADR 0005](docs/decisions/0005-wp01-owner-authentication.md) for the fresh-schema decision and migration exclusion.
+
+For an intentional password change:
+
+```powershell
+dotnet run --project src/Wardrobe.Api --no-build --no-restore --no-launch-profile -- owner reset-password
+```
+
+Type RESET when prompted, then enter and confirm the new password privately. Reset preserves wardrobe data, rotates the owner's security stamp, and revokes all sessions transactionally. This command has not been executed during implementation.
+
+## Run the API with trusted local HTTPS
+
+The owner can establish local certificate trust, then use the HTTPS profile:
+
+```powershell
+dotnet dev-certs https --trust
+dotnet run --project src/Wardrobe.Api --no-build --no-restore --launch-profile https
+```
+
+These are owner-run actions, not actions performed by this session. Keep the same WARDROBE_DATA_ROOT value. The API listens on [trusted local HTTPS](https://localhost:7080), with [anonymous HTTP health](http://127.0.0.1:5080/api/v1/health). In Development, [OpenAPI](https://localhost:7080/openapi/v1.json) describes the controllers. Authentication requires HTTPS; never disable certificate validation or transmit a password to the HTTP port.
+
+The local and fake launch profiles still provide the anonymous HTTP preview. Fake selection currently chooses modes only; no provider operations are implemented. LAN/public binding remains disabled.
+
+The existing client shell can be started separately by the owner:
 
 ```powershell
 npm --prefix src/wardrobe-web start
 ```
 
-Open [the local client](http://127.0.0.1:4200). Its health check calls the relative /api/v1/health path; Angular forwards /api/** to http://127.0.0.1:5080. No CORS policy or remote service is needed. The API directly returns only {"status":"ok"} at [the health endpoint](http://127.0.0.1:5080/api/v1/health). In Development, [runtime OpenAPI](http://127.0.0.1:5080/openapi/v1.json) is anonymous.
+Open [the client preview](http://127.0.0.1:4200). Its /api/** proxy points to HTTP 5080 for health checks. This HTTP preview does not implement the secure browser login flow; that belongs to WP-04. Angular's dev server compiles the client and was not started during implementation.
 
-The Angular development server compiles the client; it was not started during implementation. Same-origin connectivity and responsive behavior still require the [manual checklist](docs/manual-test-checklist.md).
+## Authentication contract
 
-To select explicitly fake modes in development, substitute --launch-profile fake in the API command. WP-00 implements mode selection only: no AI, image, weather, database, or garment operation is implemented. Never interpret fake selection as proof of a real integration.
+- GET /api/v1/auth/csrf returns requestToken/headerName and sets Secure CSRF cookies.
+- POST /api/v1/auth/login accepts JSON {password} plus X-XSRF-TOKEN and the CSRF cookie; successful login sets a Secure, HttpOnly, SameSite Strict session cookie.
+- GET /api/v1/auth/me returns only the owner ID, display name, timezone, and currency, after validating the SQLite session.
+- POST /api/v1/auth/logout requires authentication/CSRF, deletes the current session, and clears cookies.
+- After login/logout, fetch /auth/csrf again before the next mutation; X-CSRF-Refresh: required signals that the old cookies/tokens were invalidated.
+- Invalid CSRF returns 403/csrf_invalid, invalid credentials return generic 401/invalid_login, and login throttling returns 429. There is no public reset/setup/signup endpoint.
+
+See [API documentation](docs/api/README.md) for cookie, token, status, and concurrency conventions. Do not send credentials in command-line examples, URLs, logs, or public issues.
 
 ## Configuration
 
-.env.example is a reference, not an automatically loaded file. .NET reads environment variables, appsettings.json, command-line configuration, and optional development user-secrets. Do not put secrets in tracked files. For PowerShell, set individual keys before startup:
+.env.example is a reference, not an automatically loaded file. Set environment variables in the shell or use protected host configuration. DATA_ROOT defaults to ./data relative to the API content root; an explicit absolute value avoids differences between working directories.
 
-```powershell
-$env:WARDROBE_DATA_ROOT = Join-Path (Get-Location) 'data'
-$env:WARDROBE_AI_MODE = 'disabled'
-$env:WARDROBE_BACKGROUND_MODE = 'disabled'
-$env:WARDROBE_WEATHER_MODE = 'manual'
-```
-
-| Variable | Default / accepted values in WP-00 |
+| Variable | Default / allowed values |
 |---|---|
-| ASPNETCORE_URLS | http://127.0.0.1:5080; loopback HTTP/HTTPS, distinct nonzero ports, no credentials/path/query/fragment |
-| WARDROBE_DATA_ROOT | ./data relative to API content root; must be outside wwwroot and any configured web root |
-| WARDROBE_ALLOW_LAN | false; true is rejected until secure hosting is available |
-| WARDROBE_AI_MODE | disabled; fake in Development/Testing only |
-| WARDROBE_BACKGROUND_MODE | disabled; fake in Development/Testing only |
-| WARDROBE_WEATHER_MODE | manual; fake in Development/Testing only |
+| ASPNETCORE_URLS | http://127.0.0.1:5080; loopback HTTP/HTTPS with distinct nonzero ports, no credentials/path/query/fragment |
+| WARDROBE_DATA_ROOT | ./data; dedicated, outside web roots, not a filesystem root or application ancestor |
+| WARDROBE_ALLOW_LAN | false; true remains rejected |
+| WARDROBE_SESSION_IDLE_MINUTES | 30; integer 5–1440 |
+| WARDROBE_LOGIN_ATTEMPTS | 5; integer 1–20 per process/window |
+| WARDROBE_LOGIN_WINDOW_SECONDS | 60; integer 10–3600 |
+| WARDROBE_AI_MODE / WARDROBE_BACKGROUND_MODE | disabled; explicit fake only in Development/Testing |
+| WARDROBE_WEATHER_MODE | manual; explicit fake only in Development/Testing |
 | WARDROBE_MAX_UPLOAD_MIB | 15; integer 1–15 |
 | WARDROBE_MAX_IMAGE_MEGAPIXELS | 25; integer 1–25 |
 | WARDROBE_JOB_MAX_ATTEMPTS | 3; integer 1–3 |
 | WARDROBE_MAX_PROVIDER_CALLS_PER_HOUR | 20; integer 1–1000 |
-| WARDROBE_VISION_MODEL, WARDROBE_STYLIST_MODEL, WARDROBE_AI_API_KEY | Unused placeholders; no real adapter exists |
+| WARDROBE_VISION_MODEL / WARDROBE_STYLIST_MODEL / WARDROBE_AI_API_KEY | Unused placeholders; no live adapter |
 
-Invalid settings fail startup with a setting name and safe guidance. Real/cloud modes are unsupported, even if credentials are present. Upload/job/provider limit settings establish the baseline contract; their feature-specific enforcement arrives with those features. Only the API request body size is enforced now (upload limit plus 64 KiB multipart allowance).
+The runtime prepares private directories/permissions but does not initialize the schema. The owner setup command alone uses fresh-schema initialization. Windows keys use current-user DPAPI and host-only ACLs; Unix uses 0700 directories/0600 managed files. Symbolic links/reparse paths and unrelated nonempty directories are refused. See [deployment notes](docs/deployment.md).
 
-Custom Kestrel endpoint configuration is rejected in WP-00. Default binding is loopback only; LAN and public hosting require later owner authentication and trusted HTTPS. The cookie/anti-forgery configuration is an empty security shell: there are no owner setup, login, logout, current-owner, or CSRF issuance endpoints. Secure cookies require HTTPS when authentication arrives.
+## Verification and public-source hygiene
 
-## Verification and current gaps
+No builds or tests were run for WP-01. No owner/database was created, reset, or seeded. Generated OpenAPI, actual authentication, SQLite constraints/round trips, filesystem permissions, and browser flows remain unverified.
 
-These checks do not build either app:
+Permitted source checks include git diff --check, locked package restore, and redacted Gitleaks scanning. The existing client lint/format commands remain available, but unchanged client checks do not validate this backend package. CI defines future build/format/secret-scan checks, contains no test steps, and was not triggered during this session.
 
-```powershell
-npm --prefix src/wardrobe-web run lint
-npm --prefix src/wardrobe-web run format:check
-```
-
-There are no test projects or suites. The owner explicitly requested no tests for this continuation, so none are added or run. The earlier no-build .NET discovery executed zero tests and is not a passing suite. See [ADR 0002](docs/decisions/0002-owner-verification-constraints.md). Build/runtime acceptance remains unverified; restore/lint results alone do not establish it.
-
-CI defines API restore/format/build, Angular lockfile/lint/format/build, generated OpenAPI upload, and checksum-verified Gitleaks scanning. Its summaries state the limited verification scope; no test steps are configured. The workflow has not been run in this session; publication/push is left to the owner. No credentials or paid providers are used in CI.
-
-For a local public-source check, install [Gitleaks 8.30.0](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.0), verify the official checksum, then run:
-
-```powershell
-gitleaks dir . --redact --no-banner
-```
-
-The current actual command outcomes and blockers are in [implementation status](docs/IMPLEMENTATION_STATUS.md). Authentication, SQLite persistence, uploads, providers, wardrobe UI, outfits, trips, backup/restore, and phone HTTPS acceptance belong to later packages.
-
-## Public repository hygiene
-
-Keep personal photos, databases, location data, backups, credentials, generated personal images, and logs out of Git. Ignore rules cover local runtime data, caches, credential files, and IDE artifacts. Use relative paths/placeholders in shared docs and review staged changes before publication. A public source repository does not authorize public application hosting; see [ADR 0003](docs/decisions/0003-local-safety-and-public-source.md).
+Keep personal photos, databases, locations, backups, credentials, key rings, generated images, and logs out of Git. Ignore rules cover local data/caches/IDE artifacts; review staged files before publishing. This public source repo does not authorize public application hosting. [Implementation status](docs/IMPLEMENTATION_STATUS.md) records actual checks, remaining owner actions, and the next package gate.

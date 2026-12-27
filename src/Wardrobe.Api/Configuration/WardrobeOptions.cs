@@ -1,4 +1,5 @@
 using Wardrobe.Application.Providers;
+using Wardrobe.Application.Security;
 
 namespace Wardrobe.Api.Configuration;
 
@@ -12,6 +13,7 @@ public sealed record WardrobeOptions
     public required int MaxImageMegapixels { get; init; }
     public required int JobMaxAttempts { get; init; }
     public required int MaxProviderCallsPerHour { get; init; }
+    public required OwnerAuthenticationOptions Authentication { get; init; }
 
     public static WardrobeOptions Read(IConfiguration config, IWebHostEnvironment environment)
     {
@@ -26,11 +28,15 @@ public sealed record WardrobeOptions
             MaxUploadMiB = ReadInteger("WARDROBE_MAX_UPLOAD_MIB", 15, 1, 15),
             MaxImageMegapixels = ReadInteger("WARDROBE_MAX_IMAGE_MEGAPIXELS", 25, 1, 25),
             JobMaxAttempts = ReadInteger("WARDROBE_JOB_MAX_ATTEMPTS", 3, 1, 3),
-            MaxProviderCallsPerHour = ReadInteger("WARDROBE_MAX_PROVIDER_CALLS_PER_HOUR", 20, 1, 1000)
+            MaxProviderCallsPerHour = ReadInteger("WARDROBE_MAX_PROVIDER_CALLS_PER_HOUR", 20, 1, 1000),
+            Authentication = new OwnerAuthenticationOptions(
+                ReadInteger("WARDROBE_SESSION_IDLE_MINUTES", 30, 5, 1440),
+                ReadInteger("WARDROBE_LOGIN_ATTEMPTS", 5, 1, 20),
+                ReadInteger("WARDROBE_LOGIN_WINDOW_SECONDS", 60, 10, 3600))
         };
 
         if (options.AllowLan)
-            throw new InvalidOperationException("LAN hosting is unavailable in WP-00. Use loopback until authentication and trusted HTTPS are accepted.");
+            throw new InvalidOperationException("LAN hosting is disabled until trusted HTTPS hosting is accepted. Use loopback.");
 
         if (!environment.IsDevelopment() && !environment.IsEnvironment("Testing") &&
             (options.Providers.Ai == AiMode.Fake || options.Providers.Background == BackgroundMode.Fake ||
@@ -41,6 +47,12 @@ public sealed record WardrobeOptions
         var configuredWebRoot = string.IsNullOrWhiteSpace(environment.WebRootPath)
             ? conventionalWebRoot : environment.WebRootPath;
         var pathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        var relativeApplicationPath = Path.GetRelativePath(options.DataRoot, environment.ContentRootPath);
+        if (Path.TrimEndingDirectorySeparator(options.DataRoot).Equals(
+                Path.TrimEndingDirectorySeparator(Path.GetPathRoot(options.DataRoot)!), pathComparison) ||
+            (!Path.IsPathRooted(relativeApplicationPath) && relativeApplicationPath != ".." &&
+             !relativeApplicationPath.StartsWith(".." + Path.DirectorySeparatorChar, pathComparison)))
+            throw new InvalidOperationException("WARDROBE_DATA_ROOT must be a dedicated directory, not a filesystem root or application ancestor.");
         foreach (var webRoot in new[] { conventionalWebRoot, configuredWebRoot })
         {
             var publicRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(webRoot, environment.ContentRootPath));

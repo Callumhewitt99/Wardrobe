@@ -1,32 +1,74 @@
+using System.Reflection;
 using System.Text.Json.Serialization;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
+using Wardrobe.Api.Commands;
 using Wardrobe.Api.Configuration;
 using Wardrobe.Api.Errors;
+using Wardrobe.Api.Security;
 using Wardrobe.Application.Providers;
+using Wardrobe.Application.Security;
+using Wardrobe.Core.Entities;
+using Wardrobe.Infrastructure.Persistence;
 using Wardrobe.Infrastructure.Providers;
+using Wardrobe.Infrastructure.Security;
+using Wardrobe.Infrastructure.Storage;
 
-var builder = WebApplication.CreateBuilder(args);
+var ownerCommand = args.Length > 0 && args[0] == "owner";
+if (ownerCommand && (args.Length != 2 || args[1] is not ("setup" or "reset-password")))
+{
+    Console.Error.WriteLine("Usage: Wardrobe.Api owner setup | owner reset-password. Configure DATA_ROOT through the environment.");
+    Environment.ExitCode = 2;
+    return;
+}
+
+var builder = WebApplication.CreateBuilder(ownerCommand ? [] : args);
 var options = WardrobeOptions.Read(builder.Configuration, builder.Environment);
 var listeners = LoopbackBinding.Read(builder.Configuration);
-// Explicit endpoints prevent Kestrel configuration from bypassing the loopback URL check.
+var storage = new PrivateDataDirectory(options.DataRoot);
+var documentGeneration = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
+
 builder.WebHost.ConfigureKestrel(server =>
 {
-    // Keep a later appsettings reload from adding endpoints after the startup check.
     server.Configure(builder.Configuration.GetSection("Kestrel"), reloadOnChange: false);
     server.Limits.MaxRequestBodySize = options.MaxUploadMiB * 1024L * 1024L + 64 * 1024;
-    foreach (var listenerAddress in listeners)
-    {
-        server.ListenLocalhost(listenerAddress.Port, listener =>
+    foreach (var address in listeners)
+        server.ListenLocalhost(address.Port, listener =>
         {
-            if (listenerAddress.Scheme == Uri.UriSchemeHttps) listener.UseHttps();
+            if (address.Scheme == Uri.UriSchemeHttps) listener.UseHttps();
         });
-    }
 });
 
 builder.Services.AddSingleton(options);
+builder.Services.AddSingleton(options.Authentication);
+builder.Services.AddSingleton(storage);
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IProviderModeCatalog>(new LocalProviderModeCatalog(options.Providers));
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentOwner, CurrentOwner>();
+builder.Services.AddDbContext<WardrobeDbContext>(database =>
+    database.UseSqlite(storage.ConnectionString()).EnableSensitiveDataLogging(false));
+builder.Services.AddSingleton<IPasswordHasher<Owner>, PasswordHasher<Owner>>();
+builder.Services.AddSingleton<OwnerPasswordVerifier>();
+builder.Services.AddScoped<IOwnerAuthentication, OwnerAuthentication>();
+builder.Services.AddScoped<OwnerAdministration>();
+builder.Services.AddScoped<OwnerCookieEvents>();
+builder.Services.AddScoped<CsrfTokens>();
+builder.Services.AddScoped<ApiAntiforgeryFilter>();
+builder.Services.AddScoped<RequireHttpsForAuthFilter>();
+builder.Services.AddSingleton<IAntiforgeryAdditionalDataProvider, SessionAntiforgeryData>();
+
+var protection = builder.Services.AddDataProtection().SetApplicationName("Threadkeep.OwnerAuth.v1")
+    .PersistKeysToFileSystem(new DirectoryInfo(storage.KeysPath));
+if (OperatingSystem.IsWindows()) protection.ProtectKeysWithDpapi(protectToLocalMachine: false);
+
 builder.Services.AddControllers().AddJsonOptions(json =>
 {
     json.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
@@ -36,7 +78,6 @@ builder.Services.Configure<ApiBehaviorOptions>(behavior =>
 {
     behavior.InvalidModelStateResponseFactory = context =>
     {
-        // Do not echo attempted values, exception text, or input into error responses.
         var errors = context.ModelState.Where(entry => entry.Value?.Errors.Count > 0)
             .ToDictionary(entry => entry.Key, _ => new[] { "The supplied value is invalid." });
         var problem = new ValidationProblemDetails(errors) { Status = 400, Title = "Request validation failed" };
@@ -51,38 +92,61 @@ builder.Services.AddOpenApi("v1");
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(cookie =>
 {
     cookie.Cookie.Name = "__Host-Wardrobe.Session";
+    cookie.Cookie.Path = "/";
     cookie.Cookie.HttpOnly = true;
+    cookie.Cookie.IsEssential = true;
     cookie.Cookie.SecurePolicy = CookieSecurePolicy.Always;
     cookie.Cookie.SameSite = SameSiteMode.Strict;
-    cookie.ExpireTimeSpan = TimeSpan.FromMinutes(30);
-    cookie.Events.OnRedirectToLogin = context =>
-    {
-        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-        return Task.CompletedTask;
-    };
-    cookie.Events.OnRedirectToAccessDenied = context =>
-    {
-        context.Response.StatusCode = StatusCodes.Status403Forbidden;
-        return Task.CompletedTask;
-    };
+    cookie.ExpireTimeSpan = TimeSpan.FromMinutes(options.Authentication.IdleMinutes);
+    cookie.SlidingExpiration = false;
+    cookie.EventsType = typeof(OwnerCookieEvents);
 });
 builder.Services.AddAuthorization(authorization =>
     authorization.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
 builder.Services.AddAntiforgery(antiforgery =>
 {
-    antiforgery.HeaderName = "X-XSRF-TOKEN";
-    antiforgery.Cookie.Name = "__Host-Wardrobe.Antiforgery";
+    antiforgery.HeaderName = CsrfTokens.Header;
+    antiforgery.Cookie.Name = CsrfTokens.AntiforgeryCookie;
+    antiforgery.Cookie.Path = "/";
     antiforgery.Cookie.HttpOnly = true;
     antiforgery.Cookie.SecurePolicy = CookieSecurePolicy.Always;
     antiforgery.Cookie.SameSite = SameSiteMode.Strict;
 });
-builder.Services.Configure<MvcOptions>(mvc => mvc.Filters.Add(new AutoValidateAntiforgeryTokenAttribute()));
+builder.Services.Configure<MvcOptions>(mvc => mvc.Filters.AddService<ApiAntiforgeryFilter>(1000));
+builder.Services.AddRateLimiter(limiter =>
+{
+    limiter.AddFixedWindowLimiter("owner-login", limit =>
+    {
+        limit.PermitLimit = options.Authentication.LoginAttempts;
+        limit.Window = TimeSpan.FromSeconds(options.Authentication.LoginWindowSeconds);
+        limit.QueueLimit = 0;
+        limit.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+        limit.AutoReplenishment = true;
+    });
+    limiter.OnRejected = async (context, cancellationToken) =>
+    {
+        if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
+            context.HttpContext.Response.Headers.RetryAfter = Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds))
+                .ToString(System.Globalization.CultureInfo.InvariantCulture);
+        await ApiProblems.WriteAsync(context.HttpContext, 429);
+    };
+});
 
-var app = builder.Build();
+await using var app = builder.Build();
+if (ownerCommand)
+{
+    Environment.ExitCode = await OwnerCommand.RunAsync(app.Services, args[1], CancellationToken.None);
+    return;
+}
+// Controller contract generation must not initialize storage or create personal runtime files.
+if (!documentGeneration) storage.Prepare();
+
 app.UseExceptionHandler();
 app.UseStatusCodePages(context =>
     ApiProblems.WriteAsync(context.HttpContext, context.HttpContext.Response.StatusCode));
+app.UseRouting();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 app.MapControllers();
 if (app.Environment.IsDevelopment())
@@ -90,7 +154,6 @@ if (app.Environment.IsDevelopment())
 
 app.Logger.LogInformation("Provider modes: AI={Ai}; background={Background}; weather={Weather}. No external adapters are installed.",
     options.Providers.Ai, options.Providers.Background, options.Providers.Weather);
-app.Run();
+await app.RunAsync();
 
-// Reserved for the future WebApplicationFactory integration harness.
 public partial class Program { }

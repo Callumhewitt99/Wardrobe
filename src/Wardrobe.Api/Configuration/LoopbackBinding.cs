@@ -19,7 +19,7 @@ public static class LoopbackBinding
                 (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps) ||
                 uri.Port < 1 || uri.AbsolutePath != "/" || uri.UserInfo.Length != 0 ||
                 uri.Query.Length != 0 || uri.Fragment.Length != 0)
-                throw new InvalidOperationException("WP-00 requires loopback HTTP/HTTPS URLs with a nonzero port and no credentials, path, query, or fragment.");
+                throw new InvalidOperationException("Local hosting requires loopback HTTP/HTTPS URLs with a nonzero port and no credentials, path, query, or fragment.");
 
             // ListenLocalhost binds both loopback interfaces; repeated ports would overlap.
             if (!ports.Add(uri.Port))

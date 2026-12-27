@@ -1,6 +1,6 @@
 # Manual acceptance checks
 
-All entries below are pending; this implementation session does not run builds or compile/start either application.
+WP-00 was accepted by the owner. The unexecuted entries below remain verification references, not acceptance claims. This implementation session runs no builds or tests and does not start either application or owner command.
 
 ## WP-00 owner verification
 
@@ -20,4 +20,19 @@ All entries below are pending; this implementation session does not run builds o
 
 Automated tests are excluded from the current implementation at the owner's explicit request. The specification's test-based acceptance is not claimed satisfied.
 
-T01/T16/T22 require WP-01 resources/auth/concurrency; T18 is not accepted until actual browser checks. T20's network-free configuration groundwork is present, but there is no vision/provider flow to test yet. The full T01–T22 release matrix remains in the unchanged specification.
+T01/T16/T22 have WP-01 authentication/ownership/concurrency groundwork; inventory/image coverage needs WP-02. T18 remains unverified without browser checks. T20's network-free configuration groundwork is present, but there is no vision/provider flow yet. The full T01–T22 release matrix remains in the unchanged specification.
+
+## WP-01 owner review reference — not executed
+
+- [ ] Owner-run build emits a current OpenAPI artifact with the four auth endpoints and no internal identity/storage fields.
+- [ ] Interactive setup creates one owner with a hash; repeat setup refuses replacement; redirected input/password arguments are refused.
+- [ ] Dedicated data-root permissions, marker validation, symlink/reparse rejection, and refusal of roots/application ancestors behave as documented on the target OS.
+- [ ] HTTP cannot authenticate; trusted local HTTPS is used for CSRF/login/logout/me. No public signup/reset endpoint exists.
+- [ ] Anonymous protected calls return 401; bad/missing CSRF on unsafe calls returns 403/csrf_invalid.
+- [ ] Login is generic on failure and rate-limited; successful login returns only OwnerSummary and the secure session cookie.
+- [ ] Refresh CSRF after each identity change; prior-session tokens fail; no password/hash/session ID appears in JSON errors or logs.
+- [ ] Logout invalidates cookie replay through server-side session removal; local password reset revokes every existing session without deleting wardrobe data.
+- [ ] UTC instants, calendar dates, string enums/collections, foreign keys, unique slot/packing rules, owner filters/write guards, and stale versions behave as described in schema.md.
+- [ ] Application restart retains private key/session state; no automatic database schema creation or upgrade occurs at API startup.
+
+Tests, fixtures, migrations, and an integration harness remain excluded at the owner's request. These references do not authorize running them in this session.

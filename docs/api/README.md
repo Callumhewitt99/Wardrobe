@@ -1,23 +1,39 @@
-# API baseline — WP-00
+# API contract — WP-01
 
-The only implemented application endpoint is:
+Base path: /api/v1. Controllers provide the source for generated OpenAPI; no handwritten document is presented as generated output.
 
-| Method | Path | Authentication | Response |
+| Method | Path | Access | Response |
 |---|---|---|---|
-| GET | /api/v1/health | Anonymous | 200, application/json, {"status":"ok"}, no-store |
+| GET | /health | Anonymous, loopback HTTP/HTTPS | 200 {"status":"ok"}, no-store; process liveness only. |
+| GET | /auth/csrf | Anonymous, HTTPS | 200 {requestToken, headerName}; antiforgery and XSRF cookies; no-store. |
+| POST | /auth/login | Anonymous, HTTPS + CSRF | JSON {password}; 200 OwnerSummary plus secure session cookie; generic 401 invalid_login; 429 rate_limited; 503 owner_setup_required when the database is absent. |
+| POST | /auth/logout | Authenticated, HTTPS + CSRF | 204; revoke current server session and expire session/CSRF cookies. |
+| GET | /auth/me | Authenticated, HTTPS | 200 OwnerSummary; 401 without a valid session. |
 
-This is process liveness only. It does not assert database, storage, provider, owner, or authentication readiness. Development also exposes generated OpenAPI at /openapi/v1.json. That discovery endpoint is disabled outside Development.
+OwnerSummary contains id, displayName, timeZoneId, currencyCode only. It never contains password hashes, security stamps, session IDs, keys, filesystem paths, or provider settings.
 
-A .NET build uses Microsoft.Extensions.ApiDescription.Server to generate **wardrobe-v1.json in this directory**, from controller metadata. It has not been generated in this session because builds are reserved for the owner. CI requires the generated file before uploading the OpenAPI artifact. After the owner's first successful build, review and commit it. Do not generate a fictional contract from the product roadmap.
+Authentication is unavailable over plain HTTP; anonymous auth calls return 403/https_required. Signed-out protected calls may be rejected with 401 before the transport filter. The anonymous health endpoint remains usable over HTTP. There is no public owner setup, signup, password-reset, user-ID lookup, or metadata mutation endpoint.
 
-API conventions:
+## CSRF lifecycle
 
-- /api/v1 base path; camelCase property names; canonical string enum values (numeric enum inputs rejected); unexpected JSON members rejected.
-- Opaque UUID IDs; UTC ISO 8601 instants; DateOnly ISO calendar dates; application-managed positive numeric versions.
-- PagedResponse<T> contains items, page, pageSize, and totalCount. Future query validation must default to 24, cap at 100, and sort stably by CreatedUtc then Id descending.
-- ExpectedVersionRequest establishes a positive expectedVersion field. Actual conflict checking and 409 handling belong to WP-01 and subsequent aggregates.
-- ProblemDetails and ValidationProblemDetails contain a stable code, safe detail, and traceId. Validation errors do not echo submitted values. Exception messages and raw provider payloads are not returned.
-- Status-only and exception responses use application/problem+json even for browser Accept headers. Error responses use no-store; 405 has the stable method_not_allowed code. The health client validates the runtime response shape instead of trusting a TypeScript cast.
-- All future routes require authentication by default. All unsafe controller requests have anti-forgery validation by default. No application mutations or auth routes are implemented yet.
+1. On a trusted HTTPS origin, GET /api/v1/auth/csrf and retain the cookies.
+2. Supply the returned requestToken in X-XSRF-TOKEN on login and all other unsafe calls. Angular can read the Secure, SameSite Strict XSRF-TOKEN cookie; the server's __Host-Wardrobe.Antiforgery cookie is HttpOnly.
+3. Login sets __Host-Wardrobe.Session and expires both CSRF cookies. The response includes X-CSRF-Refresh: required. Make a new GET /auth/csrf after applying these cookies, before the next mutation.
+4. Logout requires the signed-in token, removes the database session, and clears authentication/CSRF cookies. Fetch /auth/csrf again for the anonymous login state.
 
-See the [normative contract](../../WARDROBE_BUILD_SPEC.md#6-http-api-contract) for future endpoints. The Angular HealthResponse currently mirrors the single health DTO; generated TypeScript contracts can replace this once the OpenAPI artifact is available.
+Tokens are tied to the active session ID as well as the framework's identity binding. Tokens from another/previous authenticated session are rejected. CSRF failures return 403/csrf_invalid with a safe retry message; anonymous retrieval does not bypass mutation checks. Do not persist auth tokens in localStorage.
+
+Login accepts only application/json, at most 2 KiB, with a password of 1–128 characters for verification. Host setup accepts 12–128 characters. Missing/invalid input returns safe validation errors without echoing supplied credentials. The process-wide fixed-window budget defaults to five attempts per sixty seconds; it counts all login attempts and returns 429 plus Retry-After when available. There is no queue.
+
+## Shared conventions
+
+- camelCase JSON; canonical string enums with numeric inputs rejected; unexpected JSON members rejected.
+- Opaque UUID IDs, UTC ISO 8601 instants, ISO calendar dates, positive application-managed versions.
+- PagedResponse<T> establishes items/page/pageSize/totalCount for later resources (default 24, maximum 100, stable CreatedUtc + Id descending ordering).
+- ConcurrencyConflictException.RequireVersion and EF concurrency tokens establish stale-write handling. 409/stale_version includes currentVersion when known from an authorized read.
+- ProblemDetails/ValidationProblemDetails include code, safe detail, traceId and no-store. Status-only and handled exception errors use application/problem+json, including for browser Accept headers.
+- All future application routes require authentication by default; all unsafe controllers validate CSRF. Owner scoping is server-derived, never accepted from the client.
+
+In Development, /openapi/v1.json exposes generated controller metadata. A .NET build emits docs/api/wardrobe-v1.json via Microsoft.Extensions.ApiDescription.Server. The owner has requested no builds, so the WP-01 artifact has not been generated or verified. Review and commit it after the owner's build. Runtime contract generation must not initialize storage, the owner, or SQLite.
+
+No clothes/image/outfit/trip endpoints are implemented yet. Their normative future contracts remain in the unchanged specification.
