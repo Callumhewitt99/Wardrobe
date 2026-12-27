@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+    <PropertyGroup>
+        <UserSecretsId>wardrobe-local-owner-development</UserSecretsId>
+        <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/../../docs/api</OpenApiDocumentsDirectory>
+        <OpenApiGenerateDocumentsOptions>--document-name v1 --file-name wardrobe-v1</OpenApiGenerateDocumentsOptions>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="../Wardrobe.Application/Wardrobe.Application.csproj" />
+        <ProjectReference Include="../Wardrobe.Infrastructure/Wardrobe.Infrastructure.csproj" />
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" Version="10.0.16" PrivateAssets="all" />
+    </ItemGroup>
+</Project>

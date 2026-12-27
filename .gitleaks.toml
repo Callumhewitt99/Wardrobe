@@ -1,0 +1,10 @@
+title = "Wardrobe public repository secret scan"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Generated dependencies, local IDE state, and local scanner tools"
+paths = [
+  '''(^|[/\\])(?:\.git|\.vs|node_modules|\.angular|\.npm-cache|\.nuget|bin|obj|\.local-tools)(?:[/\\]|$)''',
+]

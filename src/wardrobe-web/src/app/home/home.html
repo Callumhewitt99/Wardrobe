@@ -1,0 +1,43 @@
+<section class="welcome" aria-labelledby="welcome-heading">
+  <p class="eyebrow">Your own collection. Your own space.</p>
+  <h1 id="welcome-heading">Good clothes.<br />Better kept.</h1>
+  <p class="introduction">
+    A private home for the pieces you reach for, the ones you rediscover, and the outfits still to
+    come.
+  </p>
+  <div class="preview-note">
+    <span class="note-number" aria-hidden="true">01 /</span>
+    <div>
+      <h2>The foundation comes first</h2>
+      <p>
+        This is an early development preview. Sign-in, clothing uploads, outfit suggestions, and
+        trip planning are still to come.
+      </p>
+    </div>
+  </div>
+</section>
+<section class="connection-panel" aria-labelledby="connection-heading">
+  <div>
+    <p class="eyebrow">Local connection</p>
+    <h2 id="connection-heading">A quick check-in</h2>
+    <p>Your browser checks whether the local server is reachable.</p>
+  </div>
+  <div class="connection-action">
+    <p role="status" aria-live="polite" aria-atomic="true">
+      @switch (connection()) {
+        @case ('checking') {
+          Checking the connection…
+        }
+        @case ('connected') {
+          The local server is reachable.
+        }
+        @case ('unavailable') {
+          The local server could not be reached. Check that it is running and try again.
+        }
+      }
+    </p>
+    <button type="button" (click)="checkConnection()" [disabled]="connection() === 'checking'">
+      Check again <span aria-hidden="true">↗</span>
+    </button>
+  </div>
+</section>

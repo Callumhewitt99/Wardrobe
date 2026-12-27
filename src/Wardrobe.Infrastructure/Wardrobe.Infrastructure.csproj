@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <ProjectReference Include="../Wardrobe.Application/Wardrobe.Application.csproj" />
+    </ItemGroup>
+</Project>

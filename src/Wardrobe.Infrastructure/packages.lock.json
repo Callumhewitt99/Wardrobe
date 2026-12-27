@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "dependencies": {
+    "net10.0": {
+      "wardrobe.application": {
+        "type": "Project",
+        "dependencies": {
+          "Wardrobe.Core": "[1.0.0, )"
+        }
+      },
+      "wardrobe.core": {
+        "type": "Project"
+      }
+    }
+  }
+}

@@ -1,0 +1,91 @@
+name: Scaffold checks
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scaffold-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  WARDROBE_AI_MODE: disabled
+  WARDROBE_BACKGROUND_MODE: disabled
+  WARDROBE_WEATHER_MODE: manual
+  WARDROBE_ALLOW_LAN: "false"
+
+jobs:
+  api:
+    name: API restore, format, and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: global.json
+      - run: dotnet restore Wardrobe.sln --configfile NuGet.Config --locked-mode
+      - run: dotnet format Wardrobe.sln --no-restore --verify-no-changes
+      - run: dotnet build Wardrobe.sln --no-restore --configuration Release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: wardrobe-openapi
+          path: docs/api/wardrobe-v1.json
+          if-no-files-found: error
+      - name: Report test coverage gap
+        run: |
+          echo "::warning::WP-00 has no automated test suites. New test scripts are deferred by owner instruction."
+          echo "API build/format checks do not establish WP-00 acceptance." >> "$GITHUB_STEP_SUMMARY"
+
+  web:
+    name: Client lockfile, lint, format, and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: src/wardrobe-web
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: src/wardrobe-web/package-lock.json
+      - run: npm install --global npm@11.21.3 --ignore-scripts
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run build
+      - name: Report browser verification gap
+        run: |
+          echo "::warning::No Angular or Playwright test suites exist yet. Responsive and same-origin checks remain unverified."
+          echo "Client build/lint checks do not establish browser acceptance." >> "$GITHUB_STEP_SUMMARY"
+
+  secrets:
+    name: Public repository secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install verified Gitleaks release
+        env:
+          SCANNER_VERSION: 8.30.0
+          SCANNER_SHA256: 79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e
+        run: |
+          curl --fail --location --retry 2 --output "$RUNNER_TEMP/gitleaks.tar.gz" "https://github.com/gitleaks/gitleaks/releases/download/v${SCANNER_VERSION}/gitleaks_${SCANNER_VERSION}_linux_x64.tar.gz"
+          echo "$SCANNER_SHA256  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum --check --status
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+      - run: '"$RUNNER_TEMP/gitleaks" git --redact --no-banner --log-opts="--all" .'

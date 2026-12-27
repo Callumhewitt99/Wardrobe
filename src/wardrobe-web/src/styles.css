@@ -1,0 +1,258 @@
+:root {
+  color-scheme: light;
+  --paper: #f6f4ed;
+  --ink: #292f2a;
+  --muted: #565e55;
+  --green: #344c3c;
+  --line: #bfc5b7;
+  --wash: #e8ecdf;
+  font-family: 'Segoe UI', Arial, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.3em;
+}
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+button {
+  font: inherit;
+}
+a:focus-visible,
+button:focus-visible,
+main:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 5px;
+}
+.skip-link {
+  position: fixed;
+  left: 1rem;
+  top: -6rem;
+  z-index: 10;
+  padding: 0.9rem;
+  background: var(--ink);
+  color: var(--paper);
+}
+.skip-link:focus {
+  top: 1rem;
+}
+.app-layout {
+  min-height: 100dvh;
+}
+.site-header {
+  padding: 1.4rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.07em;
+  text-decoration: none;
+  min-height: 44px;
+}
+.wordmark-dot {
+  color: var(--green);
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.5rem;
+  border: 1px solid var(--green);
+  border-radius: 50% 50% 0 0;
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-weight: normal;
+  color: var(--green);
+  font-size: 1.25rem;
+}
+nav {
+  display: flex;
+  gap: 1.25rem;
+  margin-top: 1.2rem;
+}
+nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+  text-decoration: none;
+}
+nav a.active {
+  color: var(--green);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+}
+.header-note {
+  display: none;
+}
+main {
+  padding: 3rem 1.25rem 2rem;
+  min-width: 0;
+}
+.welcome {
+  max-width: 58rem;
+}
+.eyebrow {
+  margin: 0 0 1.5rem;
+  color: var(--green);
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  font-size: 0.7rem;
+  font-weight: 650;
+  line-height: 1.7;
+}
+h1 {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: normal;
+  font-size: clamp(3.2rem, 8vw, 7.5rem);
+  line-height: 1.02;
+  letter-spacing: -0.055em;
+  margin: 0 0 1.8rem;
+}
+h2 {
+  font-size: 1.1rem;
+  font-weight: 600;
+  line-height: 1.4;
+  margin: 0 0 0.6rem;
+}
+p {
+  line-height: 1.65;
+}
+.introduction {
+  color: var(--muted);
+  max-width: 38rem;
+  font-size: 1.12rem;
+}
+.preview-note {
+  display: flex;
+  gap: 1.2rem;
+  border-top: 1px solid var(--line);
+  margin-top: 3rem;
+  padding-top: 1.5rem;
+  max-width: 38rem;
+}
+.note-number {
+  flex-shrink: 0;
+  font-size: 0.75rem;
+  line-height: 2;
+  color: var(--green);
+}
+.preview-note p {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin: 0;
+}
+.connection-panel {
+  display: grid;
+  gap: 1.8rem;
+  background: var(--wash);
+  border-top: 3px solid var(--green);
+  padding: 1.5rem;
+  margin-top: 3rem;
+}
+.connection-panel .eyebrow {
+  margin-bottom: 0.7rem;
+}
+.connection-panel p {
+  margin-top: 0;
+  font-size: 0.9rem;
+}
+.connection-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.connection-action p {
+  min-height: 3rem;
+}
+button {
+  background: var(--green);
+  border: 1px solid var(--green);
+  color: white;
+  padding: 0.8rem 1.1rem;
+  min-height: 44px;
+  cursor: pointer;
+}
+button span {
+  margin-left: 1rem;
+}
+button:hover:enabled {
+  background: #25392b;
+}
+button:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5rem;
+  min-height: 44px;
+  margin-top: 1.5rem;
+}
+.site-footer {
+  padding: 1rem 1.25rem 1.5rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.03em;
+}
+@media (min-width: 768px) {
+  .app-layout {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+  }
+  .site-header {
+    grid-row: 1 / 3;
+    border-right: 1px solid var(--line);
+    border-bottom: 0;
+    padding: 2rem 1.5rem;
+  }
+  nav {
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 4rem;
+  }
+  .header-note {
+    display: block;
+    max-width: 9rem;
+    font-family: Georgia, serif;
+    color: var(--muted);
+    margin-top: 5rem;
+    font-style: italic;
+  }
+  main {
+    padding: 4rem 3rem 2rem;
+  }
+  .site-footer {
+    padding-left: 3rem;
+  }
+}
+@media (min-width: 1200px) {
+  main {
+    padding: 5rem 5rem 3rem;
+    max-width: 90rem;
+  }
+  .connection-panel {
+    grid-template-columns: 1fr 1fr;
+    max-width: 65rem;
+    gap: 4rem;
+    padding: 2rem;
+  }
+  .site-footer {
+    padding-left: 5rem;
+  }
+}

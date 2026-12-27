@@ -1,0 +1,22 @@
+<a class="skip-link" href="#main">Skip to content</a>
+<div class="app-layout">
+  <header class="site-header">
+    <a routerLink="/" class="wordmark" aria-label="Threadkeep home">
+      <span class="brand-mark" aria-hidden="true">tk</span>
+      <span>threadkeep<span class="wordmark-dot">.</span></span>
+    </a>
+    <nav aria-label="Main navigation">
+      <a
+        routerLink="/"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: true }"
+        ariaCurrentWhenActive="page"
+        >Welcome</a
+      >
+      <a routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page">Sign in</a>
+    </nav>
+    <p class="header-note">A little space for what you wear.</p>
+  </header>
+  <main id="main" tabindex="-1"><router-outlet /></main>
+  <footer class="site-footer">Threadkeep / Local development preview</footer>
+</div>

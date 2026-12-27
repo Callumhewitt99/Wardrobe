@@ -1,0 +1,65 @@
+using Wardrobe.Application.Providers;
+
+namespace Wardrobe.Api.Configuration;
+
+/// <summary>Explicit mapping of the specification's WARDROBE_* environment contract.</summary>
+public sealed record WardrobeOptions
+{
+    public required string DataRoot { get; init; }
+    public required bool AllowLan { get; init; }
+    public required ProviderModes Providers { get; init; }
+    public required int MaxUploadMiB { get; init; }
+    public required int MaxImageMegapixels { get; init; }
+    public required int JobMaxAttempts { get; init; }
+    public required int MaxProviderCallsPerHour { get; init; }
+
+    public static WardrobeOptions Read(IConfiguration config, IHostEnvironment environment)
+    {
+        var options = new WardrobeOptions
+        {
+            DataRoot = Path.GetFullPath(Value("WARDROBE_DATA_ROOT", "./data"), environment.ContentRootPath),
+            AllowLan = ReadBoolean("WARDROBE_ALLOW_LAN", false),
+            Providers = new ProviderModes(
+                ReadMode("WARDROBE_AI_MODE", AiMode.Disabled),
+                ReadMode("WARDROBE_BACKGROUND_MODE", BackgroundMode.Disabled),
+                ReadMode("WARDROBE_WEATHER_MODE", WeatherMode.Manual)),
+            MaxUploadMiB = ReadInteger("WARDROBE_MAX_UPLOAD_MIB", 15, 1, 15),
+            MaxImageMegapixels = ReadInteger("WARDROBE_MAX_IMAGE_MEGAPIXELS", 25, 1, 25),
+            JobMaxAttempts = ReadInteger("WARDROBE_JOB_MAX_ATTEMPTS", 3, 1, 3),
+            MaxProviderCallsPerHour = ReadInteger("WARDROBE_MAX_PROVIDER_CALLS_PER_HOUR", 20, 1, 1000)
+        };
+
+        if (options.AllowLan)
+            throw new InvalidOperationException("LAN hosting is unavailable in WP-00. Use loopback until authentication and trusted HTTPS are accepted.");
+
+        if (!environment.IsDevelopment() && !environment.IsEnvironment("Testing") &&
+            (options.Providers.Ai == AiMode.Fake || options.Providers.Background == BackgroundMode.Fake ||
+             options.Providers.Weather == WeatherMode.Fake))
+            throw new InvalidOperationException("Fake modes are limited to Development and Testing environments.");
+
+        var publicRoot = Path.GetFullPath(Path.Combine(environment.ContentRootPath, "wwwroot"));
+        if (options.DataRoot.Equals(publicRoot, StringComparison.OrdinalIgnoreCase) ||
+            options.DataRoot.StartsWith(publicRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("WARDROBE_DATA_ROOT must be outside wwwroot.");
+
+        return options;
+
+        string Value(string key, string fallback) => config[key] is { Length: > 0 } value ? value : fallback;
+
+        bool ReadBoolean(string key, bool fallback) => bool.TryParse(Value(key, fallback.ToString()), out var value)
+            ? value : throw new InvalidOperationException($"{key} must be true or false.");
+
+        int ReadInteger(string key, int fallback, int min, int max) =>
+            int.TryParse(Value(key, fallback.ToString(System.Globalization.CultureInfo.InvariantCulture)), out var value) && value >= min && value <= max
+                ? value : throw new InvalidOperationException($"{key} must be an integer between {min} and {max}.");
+
+        T ReadMode<T>(string key, T fallback) where T : struct, Enum
+        {
+            var raw = Value(key, fallback.ToString());
+            // Do not accept numeric enum values or undefined modes such as real/cloud.
+            return Enum.GetNames<T>().Any(name => name.Equals(raw, StringComparison.OrdinalIgnoreCase)) &&
+                   Enum.TryParse<T>(raw, true, out var mode)
+                ? mode : throw new InvalidOperationException($"{key} supports only {string.Join(", ", Enum.GetNames<T>())} in WP-00. Real integrations are not implemented.");
+        }
+    }
+}
