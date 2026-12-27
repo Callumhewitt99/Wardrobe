@@ -17,6 +17,7 @@ API conventions:
 - PagedResponse<T> contains items, page, pageSize, and totalCount. Future query validation must default to 24, cap at 100, and sort stably by CreatedUtc then Id descending.
 - ExpectedVersionRequest establishes a positive expectedVersion field. Actual conflict checking and 409 handling belong to WP-01 and subsequent aggregates.
 - ProblemDetails and ValidationProblemDetails contain a stable code, safe detail, and traceId. Validation errors do not echo submitted values. Exception messages and raw provider payloads are not returned.
+- Status-only and exception responses use application/problem+json even for browser Accept headers. Error responses use no-store; 405 has the stable method_not_allowed code. The health client validates the runtime response shape instead of trusting a TypeScript cast.
 - All future routes require authentication by default. All unsafe controller requests have anti-forgery validation by default. No application mutations or auth routes are implemented yet.
 
 See the [normative contract](../../WARDROBE_BUILD_SPEC.md#6-http-api-contract) for future endpoints. The Angular HealthResponse currently mirrors the single health DTO; generated TypeScript contracts can replace this once the OpenAPI artifact is available.

@@ -1,4 +1,4 @@
-* text=auto
+* text=auto eol=lf
 *.md text eol=lf
 WARDROBE_BUILD_SPEC.md -text
 *.sh text eol=lf

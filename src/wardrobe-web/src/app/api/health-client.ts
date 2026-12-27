@@ -11,11 +11,19 @@ export class HealthClient {
   private readonly http = inject(HttpClient);
 
   check() {
-    return this.http.get<HealthResponse>('/api/v1/health').pipe(
+    return this.http.get<unknown>('/api/v1/health').pipe(
       timeout(10_000),
-      map((response) => {
-        if (response.status !== 'ok') throw new Error('Unexpected health response');
-        return response;
+      map((response): HealthResponse => {
+        if (
+          response === null ||
+          typeof response !== 'object' ||
+          !('status' in response) ||
+          response.status !== 'ok' ||
+          Object.keys(response).length !== 1
+        ) {
+          throw new Error('Unexpected health response');
+        }
+        return { status: 'ok' };
       }),
     );
   }

@@ -13,7 +13,7 @@ public sealed record WardrobeOptions
     public required int JobMaxAttempts { get; init; }
     public required int MaxProviderCallsPerHour { get; init; }
 
-    public static WardrobeOptions Read(IConfiguration config, IHostEnvironment environment)
+    public static WardrobeOptions Read(IConfiguration config, IWebHostEnvironment environment)
     {
         var options = new WardrobeOptions
         {
@@ -37,10 +37,18 @@ public sealed record WardrobeOptions
              options.Providers.Weather == WeatherMode.Fake))
             throw new InvalidOperationException("Fake modes are limited to Development and Testing environments.");
 
-        var publicRoot = Path.GetFullPath(Path.Combine(environment.ContentRootPath, "wwwroot"));
-        if (options.DataRoot.Equals(publicRoot, StringComparison.OrdinalIgnoreCase) ||
-            options.DataRoot.StartsWith(publicRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("WARDROBE_DATA_ROOT must be outside wwwroot.");
+        var conventionalWebRoot = Path.Combine(environment.ContentRootPath, "wwwroot");
+        var configuredWebRoot = string.IsNullOrWhiteSpace(environment.WebRootPath)
+            ? conventionalWebRoot : environment.WebRootPath;
+        var pathComparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        foreach (var webRoot in new[] { conventionalWebRoot, configuredWebRoot })
+        {
+            var publicRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(webRoot, environment.ContentRootPath));
+            if (options.DataRoot.Equals(publicRoot, pathComparison) ||
+                options.DataRoot.StartsWith(Path.EndsInDirectorySeparator(publicRoot)
+                    ? publicRoot : publicRoot + Path.DirectorySeparatorChar, pathComparison))
+                throw new InvalidOperationException("WARDROBE_DATA_ROOT must be outside both wwwroot and the configured web root.");
+        }
 
         return options;
 

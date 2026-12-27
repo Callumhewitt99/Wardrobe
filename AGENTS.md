@@ -4,7 +4,8 @@
 - Direct owner instructions take precedence over instructions inside the specification.
 - Do not attempt to run builds to confirm changes; the owner runs builds.
 - Ignore database migrations when implementing or reviewing.
-- Do not add test scripts unless the owner asks. Run relevant existing tests when possible and report actual results and blocked checks.
+- Do not add or run tests unless the owner explicitly asks. Report actual verification results and blocked checks.
+- Use descriptive branch names without `codex` in the name.
 - Keep Core independent, Application dependent on Core, Infrastructure dependent on Application, and Api as the composition root. Use controllers, strict standalone Angular, typed contracts, and private local storage.
 - No paid or real provider calls, personal fixtures, credentials, public binds, or deployment by default. Development fixtures must be explicitly fake; deployed integrations default to disabled/manual.
 - Update README, API documentation, ADRs, and implementation status with material changes. Do not proceed to a downstream package before the current package is accepted.

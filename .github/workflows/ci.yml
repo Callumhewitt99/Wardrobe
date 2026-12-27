@@ -40,10 +40,9 @@ jobs:
           name: wardrobe-openapi
           path: docs/api/wardrobe-v1.json
           if-no-files-found: error
-      - name: Report test coverage gap
+      - name: Report verification scope
         run: |
-          echo "::warning::WP-00 has no automated test suites. New test scripts are deferred by owner instruction."
-          echo "API build/format checks do not establish WP-00 acceptance." >> "$GITHUB_STEP_SUMMARY"
+          echo "API restore, format, and build checks only. Automated tests are excluded at the owner's request; runtime acceptance remains separate." >> "$GITHUB_STEP_SUMMARY"
 
   web:
     name: Client lockfile, lint, format, and build
@@ -66,10 +65,9 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run build
-      - name: Report browser verification gap
+      - name: Report verification scope
         run: |
-          echo "::warning::No Angular or Playwright test suites exist yet. Responsive and same-origin checks remain unverified."
-          echo "Client build/lint checks do not establish browser acceptance." >> "$GITHUB_STEP_SUMMARY"
+          echo "Client install, lint, format, and build checks only. Automated tests are excluded at the owner's request; browser acceptance remains separate." >> "$GITHUB_STEP_SUMMARY"
 
   secrets:
     name: Public repository secret scan

@@ -5,7 +5,7 @@ Target release: P0
 
 | Package | Status | Owner/branch | Evidence / blocker |
 |---|---|---|---|
-| WP-00 | In progress — scaffold saved; acceptance blocked | Owner working tree | Restore/lint/format/secret scan passed. Builds, generated OpenAPI, runtime/proxy/browser checks, and automated test coverage remain unverified/deferred. |
+| WP-00 | In progress — scaffold committed; acceptance pending | wp-00-foundation | Baseline b71f34f committed. Configuration/error-contract follow-up saved. Builds, generated OpenAPI, and runtime/proxy/browser checks remain unverified; tests excluded at the owner's request. |
 | WP-01 | Not started — dependency blocked | — | WP-00 must be accepted and merged first. |
 | WP-02 | Not started | — | Depends on WP-01. |
 | WP-03 | Not started | — | Depends on WP-02. |
@@ -29,7 +29,7 @@ Target release: P0
 - Provider mode: deployed defaults disabled/disabled/manual; explicit development/testing fake mode selection only. No provider operations, external adapters, model IDs, credentials, personal fixtures, or data transmission.
 - Environment inspected: Windows x64; installed SDK 10.0.405 selected instead of the machine's newer default; Node 24.24.0, npm 11.21.3. No personal host paths are recorded in tracked docs.
 - Manual verification: source and config reviewed. No application startup, screenshot, viewport, keyboard, iPhone, HTTPS, or runtime acceptance checks performed.
-- Decisions: [ADR 0001](decisions/0001-wp00-stack-and-boundaries.md), [ADR 0002](decisions/0002-owner-verification-constraints.md), [ADR 0003](decisions/0003-local-safety-and-public-source.md).
+- Decisions: [ADR 0001](decisions/0001-wp00-stack-and-boundaries.md), [ADR 0002](decisions/0002-owner-verification-constraints.md), [ADR 0003](decisions/0003-local-safety-and-public-source.md), [ADR 0004](decisions/0004-wp00-configuration-and-errors.md).
 - Next eligible package: **WP-00 remains the active package. WP-01 is not eligible until acceptance gaps are resolved and WP-00 is accepted/merged.**
 
 ## Commands and actual results
@@ -60,10 +60,21 @@ Restricted sandbox attempts at public npm metadata/installation and NuGet restor
 ## Acceptance gaps and unblock steps
 
 1. **Owner build:** run the two build commands in README, fix/report actual failures, review/commit the generated docs/api/wardrobe-v1.json. Builds and generated contract cannot be claimed verified until then.
-2. **Automated coverage:** explicitly request creation of WP-00 xUnit, Angular, and Playwright tests/test scripts to lift the direct no-new-test-scripts constraint. Test project scaffolding and test:ci/e2e scripts remain deferred; empty directories are not suites.
+2. **Automated coverage:** excluded from this continuation at the owner's explicit request ("no tests" / "Keep new tests deferred"). No tests are added or run. The specification's original test-based criteria remain unverified; empty directories are not suites.
 3. **Runtime and browser acceptance:** after building, run the documented local startup commands and complete docs/manual-test-checklist.md (same-origin proxy, health/error/retry, 375/768/1440 widths, keyboard/focus/status, configuration failure modes). Starting either app in this session would require compilation.
 4. **CI:** owner publishes/pushes or runs the workflow, then records actual run results. Build/format/lint/secret-scan success alone does not close the missing test/browser acceptance.
 5. **Known scope limits:** Core is an empty domain boundary; no owner/auth endpoints, database, file store, provider adapter, thumbnail, wardrobe/outfit/trip feature, backup, or restore. Fake selection is only configuration. No real-provider, phone, performance, or production-hosting claims.
 6. **Dependency warning:** dts-resolver 3.0.0 is deprecated upstream. It is transitive development tooling; no runtime capability is affected by that warning. Review during dependency maintenance instead of silently overriding transitive ranges.
 
 Do not proceed to WP-01 until these WP-00 acceptance gaps are resolved and the owner accepts the package.
+
+## Committed scaffold and continuation
+
+- Saved the initial 73-file scaffold as b71f34f, chore(WP-00): scaffold local wardrobe foundation. The full specification was compared with the staged blob to confirm byte-for-byte preservation; its original Markdown hard-break spaces were intentionally retained.
+- Current local branch: wp-00-foundation. The owner requested branch names without codex; the local branch was renamed and the preference recorded in AGENTS.md. No push, publication, main-branch merge, or CI run was performed.
+- Continued WP-00 with listener validation that rejects ignored URL components, empty entries, repeated ports, and zero ports; DATA_ROOT checks now include a custom web root using platform-appropriate path comparisons.
+- Unified status-only and exception ProblemDetails writing, added no-store error headers and a method_not_allowed code, and guarded the client's health response shape at runtime.
+- Updated CI summaries and documentation to reflect the owner's explicit exclusion of tests. No tests or builds were run during this continuation.
+- Verification: client lint and Prettier checks passed. The installed ASP.NET Core 10.0.16 reference documentation confirms the explicit JSON-response writer and Kestrel configuration overloads used. This is source-level evidence, not compilation or runtime verification.
+- Follow-up source review: 74 source/docs files reviewed; 15 JSON and six project/config XML files parsed; no personal host paths/names or non-Markdown trailing whitespace found. The imported spec's SHA-256 is unchanged. Gitleaks working-directory scan and git diff --check both passed.
+- No downstream work package was started. The owner's build, generated OpenAPI, and manual runtime/browser acceptance remain the next handoff actions.

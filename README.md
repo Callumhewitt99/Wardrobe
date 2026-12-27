@@ -83,8 +83,8 @@ $env:WARDROBE_WEATHER_MODE = 'manual'
 
 | Variable | Default / accepted values in WP-00 |
 |---|---|
-| ASPNETCORE_URLS | http://127.0.0.1:5080; loopback HTTP/HTTPS only |
-| WARDROBE_DATA_ROOT | ./data relative to API content root; must be outside wwwroot |
+| ASPNETCORE_URLS | http://127.0.0.1:5080; loopback HTTP/HTTPS, distinct nonzero ports, no credentials/path/query/fragment |
+| WARDROBE_DATA_ROOT | ./data relative to API content root; must be outside wwwroot and any configured web root |
 | WARDROBE_ALLOW_LAN | false; true is rejected until secure hosting is available |
 | WARDROBE_AI_MODE | disabled; fake in Development/Testing only |
 | WARDROBE_BACKGROUND_MODE | disabled; fake in Development/Testing only |
@@ -106,12 +106,11 @@ These checks do not build either app:
 ```powershell
 npm --prefix src/wardrobe-web run lint
 npm --prefix src/wardrobe-web run format:check
-dotnet test Wardrobe.sln --no-build --no-restore
 ```
 
-There are no test projects or suites yet. The .NET test command currently exits without running any tests; that is **not a passing test suite**. Angular test:ci and Playwright scripts are deferred under the owner's no-new-test-scripts instruction. See [ADR 0002](docs/decisions/0002-owner-verification-constraints.md). Do not close WP-00 or begin WP-01 based only on restore/lint results.
+There are no test projects or suites. The owner explicitly requested no tests for this continuation, so none are added or run. The earlier no-build .NET discovery executed zero tests and is not a passing suite. See [ADR 0002](docs/decisions/0002-owner-verification-constraints.md). Build/runtime acceptance remains unverified; restore/lint results alone do not establish it.
 
-CI defines API restore/format/build, Angular lockfile/lint/format/build, generated OpenAPI upload, and checksum-verified Gitleaks scanning. It explicitly warns about missing automated tests. The workflow has not been run in this session; publication/push is left to the owner. No credentials or paid providers are used in CI.
+CI defines API restore/format/build, Angular lockfile/lint/format/build, generated OpenAPI upload, and checksum-verified Gitleaks scanning. Its summaries state the limited verification scope; no test steps are configured. The workflow has not been run in this session; publication/push is left to the owner. No credentials or paid providers are used in CI.
 
 For a local public-source check, install [Gitleaks 8.30.0](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.0), verify the official checksum, then run:
 

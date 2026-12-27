@@ -9,30 +9,18 @@ using Wardrobe.Infrastructure.Providers;
 
 var builder = WebApplication.CreateBuilder(args);
 var options = WardrobeOptions.Read(builder.Configuration, builder.Environment);
-
-if (builder.Configuration.GetSection("Kestrel:Endpoints").GetChildren().Any())
-    throw new InvalidOperationException("Use loopback URL configuration only; custom Kestrel endpoints are unavailable in WP-00.");
-
-// Refuse wildcard/public URL configuration, even when supplied through ASPNETCORE_URLS.
-var urls = builder.Configuration["urls"] ?? "http://127.0.0.1:5080";
-foreach (var address in urls.Split(';', StringSplitOptions.RemoveEmptyEntries))
-{
-    if (!Uri.TryCreate(address, UriKind.Absolute, out var uri) || !uri.IsLoopback ||
-        (uri.Scheme != "http" && uri.Scheme != "https"))
-        throw new InvalidOperationException("WP-00 supports loopback HTTP/HTTPS URLs only.");
-}
+var listeners = LoopbackBinding.Read(builder.Configuration);
 // Explicit endpoints prevent Kestrel configuration from bypassing the loopback URL check.
 builder.WebHost.ConfigureKestrel(server =>
 {
     // Keep a later appsettings reload from adding endpoints after the startup check.
     server.Configure(builder.Configuration.GetSection("Kestrel"), reloadOnChange: false);
     server.Limits.MaxRequestBodySize = options.MaxUploadMiB * 1024L * 1024L + 64 * 1024;
-    foreach (var address in urls.Split(';', StringSplitOptions.RemoveEmptyEntries))
+    foreach (var listenerAddress in listeners)
     {
-        var uri = new Uri(address);
-        server.ListenLocalhost(uri.Port, listener =>
+        server.ListenLocalhost(listenerAddress.Port, listener =>
         {
-            if (uri.Scheme == "https") listener.UseHttps();
+            if (listenerAddress.Scheme == Uri.UriSchemeHttps) listener.UseHttps();
         });
     }
 });
@@ -92,7 +80,8 @@ builder.Services.Configure<MvcOptions>(mvc => mvc.Filters.Add(new AutoValidateAn
 
 var app = builder.Build();
 app.UseExceptionHandler();
-app.UseStatusCodePages();
+app.UseStatusCodePages(context =>
+    ApiProblems.WriteAsync(context.HttpContext, context.HttpContext.Response.StatusCode));
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
