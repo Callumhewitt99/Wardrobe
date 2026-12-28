@@ -1,0 +1,68 @@
+<section class="simple-panel lock-picker" aria-label="Choose an eligible garment">
+  <form (submit)="filter($event)">
+    <div class="form-grid">
+      <div class="field">
+        <label for="lock-slot">Outfit slot</label>
+        <select id="lock-slot" name="slot">
+          @for (value of slots; track value) {
+            <option [value]="value" [selected]="value === slot()">{{ label(value) }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="lock-search">Search your ready garments</label>
+        <input id="lock-search" name="search" type="search" maxlength="200" [value]="search()" />
+      </div>
+    </div>
+    <div class="actions"><button class="quiet small" type="submit">Find garments</button></div>
+  </form>
+  <p class="field-help" role="status">
+    @if (busy()) {
+      Looking up your wardrobe…
+    } @else if (page(); as result) {
+      {{ result.totalCount }} matching {{ label(slot()).toLowerCase() }} pieces.
+    }
+  </p>
+  @if (error()) {
+    <p class="notice error" role="alert">{{ error() }}</p>
+    <button class="quiet small" type="button" (click)="load(1)">Try again</button>
+  }
+  @if (page(); as result) {
+    @if (result.items.length) {
+      <ul class="picker-list">
+        @for (item of result.items; track item.id) {
+          <li>
+            <button type="button" class="quiet" (click)="choose(item)">
+              <strong>{{ item.name }}</strong><span
+                >{{ item.primaryColour }} · Lock as {{ label(slot()) }}</span
+              >
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p>No ready, available pieces match this slot and search.</p>
+    }
+    @if (result.page > 1 || result.totalCount > result.pageSize) {
+      <nav class="pagination" aria-label="Garment picker pages">
+        <button
+          type="button"
+          class="quiet small"
+          [disabled]="result.page <= 1"
+          (click)="load(result.page - 1)"
+        >
+          Previous
+        </button>
+        <span>Page {{ result.page }}</span>
+        <button
+          type="button"
+          class="quiet small"
+          [disabled]="result.page * result.pageSize >= result.totalCount"
+          (click)="load(result.page + 1)"
+        >
+          Next
+        </button>
+      </nav>
+    }
+  }
+</section>

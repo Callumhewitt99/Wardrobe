@@ -8,6 +8,7 @@
     <div class="actions">
       <a class="button" routerLink="/wardrobe/add">Add a piece ＋</a
       ><a class="text-link" routerLink="/wardrobe">Browse wardrobe →</a>
+      <a class="text-link" routerLink="/stylist">Style an outfit →</a>
     </div>
   </div>
   @if (!loading() && !error()) {
@@ -55,7 +56,25 @@
     }
   </section>
 }
-<p class="later-note">
-  Outfit styling and trip planning are still to come. For now, make space for the clothes you
-  already own.
-</p>
+<section class="today-saved-looks" aria-labelledby="today-looks-heading">
+  <div class="section-heading">
+    <h2 id="today-looks-heading">Saved looks</h2>
+    <a class="text-link" routerLink="/outfits">View all →</a>
+  </div>
+  @if (savedError()) {
+    <p class="field-help" role="status">Couldn't load saved looks.</p>
+    <button class="quiet small" type="button" (click)="loadLooks()">Try again</button>
+  } @else if (savedLooks(); as looks) {
+    @if (looks.length) {
+      <div class="today-saved-list">
+        @for (outfit of looks; track outfit.id) {
+          <a class="text-link" [routerLink]="['/outfits', outfit.id]">{{ outfit.name }} →</a>
+        }
+      </div>
+    } @else {
+      <p class="field-help">Saved combinations will appear here.</p>
+    }
+  } @else {
+    <p class="field-help" role="status">Loading saved looks…</p>
+  }
+</section>

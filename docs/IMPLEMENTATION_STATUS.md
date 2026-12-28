@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-28
 Target release: P0
-Active branch: wp-05-stylist-engine, based on accepted WP-04 commit 810d935
+Active branch: wp-06-stylist-frontend, based on accepted WP-05 commit c08fcae
 
 | Package | Status | Owner/branch | Evidence / blocker |
 |---|---|---|---|
@@ -11,18 +11,38 @@ Active branch: wp-05-stylist-engine, based on accepted WP-04 commit 810d935
 | WP-02 | Accepted and committed | wp-02-wardrobe-upload | Owner accepted; commit abb65c5. Earlier schema/native/background-removal limitations remain documented; unrun checks are not represented as passing. |
 | WP-03 | Accepted and committed | wp-03-clothing-review | Owner accepted; commit 265c6fe. Builds/tests/live smoke/schema integration remain deferred; acceptance does not imply unrun checks passed. |
 | WP-04 | Accepted and committed | wp-04-wardrobe-frontend | Owner accepted the browser wardrobe. Commit 810d935. Build and device verification remain deferred. |
-| WP-05 | Accepted by owner | wp-05-stylist-engine | Owner accepted stylist generation, saved outfits and wear snapshots. Runtime verification remains deferred. |
-| WP-06 | Authorized | — | Begin on a new branch after committing WP-05. |
-| WP-07 | Not started | — | Depends on WP-05. |
+| WP-05 | Accepted and committed | wp-05-stylist-engine | Commit c08fcae. Runtime verification remains deferred. |
+| WP-06 | Accepted by owner | wp-06-stylist-frontend | Owner accepted the stylist and saved looks screens. Build and browser verification remain deferred. |
+| WP-07 | Authorized | — | Begin on a new branch after committing WP-06. |
 | WP-08 | Not started | — | Depends on WP-04 and WP-07. |
 | WP-09 | Not started | — | Depends on WP-01 through WP-08. |
 | WP-10 | Not started | — | Requires accepted P0 release. |
 | WP-11 | Not started | — | Requires accepted P0 release and separate approval. |
 
-## WP-05 handoff
+## WP-06 handoff
+
+- WP-05 was accepted and committed as c08fcae. The owner accepted WP-06 and requested its commit and a new WP-07 branch.
+- Authenticated /stylist, /outfits and /outfits/:id use typed clients for the existing API. Today shows recent saved looks. The desktop sidebar and mobile navigation link to Stylist, with saved looks reachable from Today, Stylist and More.
+- The brief accepts an occasion, dress code, count and optional manual weather. The lock picker queries ready, available garments by slot, with search and paging. Boards show private photos, slots, eligibility warnings, explanations and source attribution. Locks and exclusions carry into regeneration. An infeasible response explains missing garment categories.
+- Generation can be cancelled. Prior options survive cancel or failure. Saving is explicit, uses the brief sent for that result, and rechecks eligibility through the server. No normal browser flow uses mock data.
+- Saved looks include a paginated list, name and notes editing, versioned removal with confirmation, and recent wear. The form keeps edits after a conflict until the owner reloads. The wear form sends an outfit ID and calendar date and refreshes the history returned by the API.
+- Application startup, browser and device verification, generated OpenAPI, runtime SQLite behavior and live cloud styling remain unverified. The owner authorized WP-07. [Browser stylist handoff](browser-stylist.md)
+
+## WP-06 verification
+
+| Check | Result |
+|---|---|
+| Accepted WP-05 scan and Git | Whitespace and redacted secret scan passed before c08fcae. The WP-06 branch started clean. |
+| Angular lint and Prettier check | Both passed. |
+| Source review | Compared the typed client with the accepted endpoints and reviewed session, request cancellation, generation context, saved versions and calendar date handling. |
+| Source integrity and whitespace | Inspected 183 files and parsed 18 JSON files. The imported specification's SHA-256 remains unchanged. git diff --check passed. |
+| Redacted Gitleaks scan | Exit 0. No leaks found. |
+| Builds, tests, browser startup and provider calls | Deferred. |
+
+## Accepted WP-05 handoff
 
 - WP-04 was accepted and committed as 810d935. WP-05 started from that commit on wp-05-stylist-engine. The owner accepted WP-05 and requested its commit and a new WP-06 branch.
-- WP-05 covers the backend of WR-05 and WR-06, including generation, locks and exclusions, owner-scoped save/list/edit/delete and wear-event history. WP-06 will add the browser flows. Trips remain later work.
+- WP-05 covers the backend of WR-05 and WR-06, including generation, locks and exclusions, owner-scoped save/list/edit/delete and wear-event history. WP-06 adds the browser flows. Trips remain later work.
 - Application owns slot rules, ranking, provider contracts and strict schema validation. Infrastructure owns the eligible inventory query, current wardrobe hydration, durable quota and transaction boundaries. The deterministic fallback returns one complete option when feasible and reports missing categories when it cannot form one.
 - Real styling uses the fixed OpenAI Responses adapter with the selected private model and separate text consent. It has a 30-second per-call deadline and a 65-second cooperative provider budget. Invalid proposals can trigger one correction. Provider failures use local fallback. The fake provider can simulate invalid IDs, duplicate slots, timeout and empty output. No provider was called or enabled.
 - Outfit writes revalidate current eligibility and slot rules. Edits and deletes require the outfit version. Wear records snapshot the item IDs in the same transaction and preserve them when the outfit changes or is removed.

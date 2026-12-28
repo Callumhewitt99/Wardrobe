@@ -1,6 +1,6 @@
 # WP-05 stylist, saved outfits and wear history
 
-The stylist API generates complete combinations from the signed-in owner's wardrobe. Saving and recording wear are separate actions. WP-06 will add the browser workflow.
+The stylist API generates complete combinations from the signed-in owner's wardrobe. WP-05 was accepted and committed as c08fcae. WP-06 uses the API for generation, explicit saves and wear recording. [Browser stylist handoff](browser-stylist.md)
 
 ## Candidate selection
 

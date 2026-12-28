@@ -34,6 +34,26 @@ export const routes: Routes = [
     title: 'Threadkeep · Clothing detail',
   },
   {
+    path: 'stylist',
+    canActivate: [ownerGuard],
+    loadComponent: () => import('./stylist/stylist-page').then((module) => module.StylistPage),
+    title: 'Threadkeep · Stylist',
+  },
+  {
+    path: 'outfits',
+    canActivate: [ownerGuard],
+    loadComponent: () => import('./stylist/outfits-page').then((module) => module.OutfitsPage),
+    title: 'Threadkeep · Saved looks',
+  },
+  {
+    path: 'outfits/:id',
+    canActivate: [ownerGuard],
+    canDeactivate: [unsavedGuard],
+    loadComponent: () =>
+      import('./stylist/saved-outfit-page').then((module) => module.SavedOutfitPage),
+    title: 'Threadkeep · Saved look',
+  },
+  {
     path: 'more',
     canActivate: [ownerGuard],
     loadComponent: () => import('./home/more').then((module) => module.More),

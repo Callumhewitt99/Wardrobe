@@ -120,7 +120,9 @@ export class Session {
 }
 export function returnPath(value: string | null): string {
   if (!value || value.length > 2048 || /[\\\r\n]/.test(value)) return '/wardrobe';
-  return /^(?:\/(?:wardrobe(?:\/add|\/[0-9a-f-]{36})?|more)?)(?:\?[^#]*)?$/i.test(value)
+  return /^\/(?:wardrobe(?:\/add|\/[0-9a-f-]{36})?|stylist|outfits(?:\/[0-9a-f-]{36})?|more)?(?:\?[^#]*)?$/i.test(
+    value,
+  )
     ? value
     : '/wardrobe';
 }

@@ -1,0 +1,190 @@
+<a class="back-link" routerLink="/outfits">← Saved looks</a>
+@if (!outfit()) {
+  <h1 class="sr-only">Saved look</h1>
+}
+@if (loading()) {
+  <p class="loading-state" role="status">Loading saved look…</p>
+}
+@if (loadError()) {
+  <div class="notice error" role="alert">
+    <p>{{ loadError() }}</p>
+    <button class="quiet" type="button" (click)="reload()">Try again</button>
+  </div>
+}
+@if (outfit(); as outfit) {
+  <header class="page-heading">
+    <div>
+      <h1>{{ outfit.name }}</h1>
+      <p class="introduction">{{ outfit.occasion }}</p>
+      @if (outfit.dressCode && outfit.dressCode !== 'Unknown') {
+        <p class="field-help">Dress code · {{ label(outfit.dressCode) }}</p>
+      }
+      @if (outfit.weather; as weather) {
+        <p class="field-help">
+          Manual conditions
+          @if (weather.temperatureC !== null) {
+            · {{ weather.temperatureC }} °C
+          }
+          @if (weather.precipitation !== 'Unknown') {
+            · {{ weather.precipitation === 'None' ? 'No precipitation' : weather.precipitation }}
+          }
+        </p>
+      }
+    </div>
+    <a class="button quiet" routerLink="/stylist">Style another outfit →</a>
+  </header>
+  @if (outfit.warnings.length) {
+    <ul class="notice outfit-warnings">
+      @for (warning of outfit.warnings; track $index) {
+        <li>{{ warning }}</li>
+      }
+    </ul>
+  }
+  @if (outfit.explanation) {
+    <p class="look-explanation">{{ outfit.explanation }}</p>
+  }
+  <app-outfit-board [items]="outfit.items" />
+  <p class="operation-message" role="status">{{ notice() }}</p>
+  <div class="saved-look-workspace">
+    <section class="simple-panel" aria-labelledby="edit-outfit-heading">
+      <h2 id="edit-outfit-heading">Name and notes</h2>
+      <form (submit)="edit($event)">
+        <fieldset [disabled]="!!action() || loading()">
+          <div class="field">
+            <label for="saved-look-name">Name</label
+            ><input
+              id="saved-look-name"
+              name="name"
+              required
+              maxlength="160"
+              [value]="name()"
+              (input)="update($event, 'name')"
+            />
+          </div>
+          <div class="field outfit-note-field">
+            <label for="saved-look-notes">Notes</label
+            ><textarea
+              id="saved-look-notes"
+              name="notes"
+              rows="4"
+              maxlength="2000"
+              [value]="notes()"
+              (input)="update($event, 'notes')"
+            ></textarea>
+          </div>
+        </fieldset>
+        @if (editError()) {
+          <p class="notice error" role="alert">{{ editError() }}</p>
+        }
+        <div class="actions">
+          <button type="submit" [disabled]="!!action() || loading() || !dirty()">
+            {{ action() === 'edit' ? 'Saving…' : 'Save changes' }}
+          </button>
+          @if (dirty() || editError()) {
+            <button
+              type="button"
+              class="quiet small"
+              [disabled]="!!action() || loading()"
+              (click)="reload()"
+            >
+              {{ dirty() ? 'Discard edits and reload' : 'Reload saved look' }}
+            </button>
+          }
+        </div>
+      </form>
+    </section>
+    <section class="simple-panel" aria-labelledby="wear-outfit-heading">
+      <h2 id="wear-outfit-heading">Mark as worn</h2>
+      <form (submit)="markWorn($event)">
+        <fieldset [disabled]="!!action() || loading()">
+          <div class="field">
+            <label for="worn-date">Date worn</label
+            ><input id="worn-date" name="wornDate" type="date" required [attr.value]="today" />
+          </div>
+          <div class="field outfit-note-field">
+            <label for="wear-notes">Wear notes <span class="muted">(optional)</span></label
+            ><textarea id="wear-notes" name="wearNotes" rows="2" maxlength="2000"></textarea>
+          </div>
+        </fieldset>
+        @if (wearError()) {
+          <p class="notice error" role="alert">{{ wearError() }}</p>
+        }
+        <div class="actions">
+          <button type="submit" [disabled]="!!action() || loading() || !outfit.items.length">
+            {{ action() === 'wear' ? 'Recording…' : 'Record wear' }}
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+  <section class="wear-list-section" aria-labelledby="recent-wear-heading">
+    <div class="section-heading">
+      <h2 id="recent-wear-heading">Recent wear</h2>
+      <button
+        class="quiet small"
+        type="button"
+        [disabled]="historyLoading()"
+        (click)="reloadHistory()"
+      >
+        Refresh wear history
+      </button>
+    </div>
+    @if (historyLoading()) {
+      <p class="field-help" role="status">Loading wear history…</p>
+    }
+    @if (historyError()) {
+      <p class="notice error" role="alert">{{ historyError() }}</p>
+    }
+    @if (history(); as history) {
+      @if (history.items.length) {
+        <p class="field-help">
+          Showing {{ history.items.length }} of {{ history.totalCount }} recorded wears
+        </p>
+        <ul class="wear-list">
+          @for (event of history.items; track event.id) {
+            <li>
+              <time [attr.datetime]="event.wornDate">{{ event.wornDate }}</time><span
+                >{{ event.itemIds.length }} pieces</span
+              >
+              @if (event.notes) {
+                <p>{{ event.notes }}</p>
+              }
+            </li>
+          }
+        </ul>
+      } @else if (!historyLoading()) {
+        <p class="field-help">No wear recorded for this look yet.</p>
+      }
+    }
+  </section>
+  <section class="outfit-remove" aria-labelledby="remove-outfit-heading">
+    <h2 id="remove-outfit-heading">Remove saved look</h2>
+    <p class="field-help">The clothes and their wear history stay in your wardrobe.</p>
+    @if (dirty()) {
+      <p class="field-help">Save or discard your name and notes edits before removing.</p>
+    }
+    <div class="actions">
+      <button
+        class="quiet"
+        type="button"
+        [disabled]="!!action() || loading() || dirty()"
+        (click)="remove()"
+      >
+        {{ action() === 'delete' ? 'Removing…' : 'Remove look' }}
+      </button>
+      @if (deleteError()) {
+        <button
+          class="quiet small"
+          type="button"
+          [disabled]="!!action() || loading()"
+          (click)="reload()"
+        >
+          Reload saved look
+        </button>
+      }
+    </div>
+    @if (deleteError()) {
+      <p class="notice error" role="alert">{{ deleteError() }}</p>
+    }
+  </section>
+}

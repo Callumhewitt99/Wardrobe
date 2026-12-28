@@ -3,6 +3,8 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { apiProblem } from '../api/api-problem';
+import { StylistClient } from '../api/stylist-client';
+import { OutfitDetail } from '../api/stylist-contracts';
 import { WardrobeClient } from '../api/wardrobe-client';
 import { ClothingSummary } from '../api/wardrobe-contracts';
 import { SessionState } from '../auth/session-state';
@@ -16,6 +18,7 @@ import { GarmentCard } from '../wardrobe/garment-card';
 })
 export class Home {
   private readonly api = inject(WardrobeClient);
+  private readonly stylist = inject(StylistClient);
   private readonly destroyRef = inject(DestroyRef);
   readonly session = inject(SessionState);
   readonly loading = signal(false);
@@ -23,8 +26,21 @@ export class Home {
   readonly total = signal(0);
   readonly review = signal(0);
   readonly recent = signal<ClothingSummary[]>([]);
+  readonly savedLooks = signal<OutfitDetail[] | null>(null);
+  readonly savedError = signal(false);
   constructor() {
     this.load();
+    this.loadLooks();
+  }
+  loadLooks(): void {
+    this.savedError.set(false);
+    this.stylist
+      .list(1, 3)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (page) => this.savedLooks.set(page.items),
+        error: () => this.savedError.set(true),
+      });
   }
   load(): void {
     if (this.loading()) return;

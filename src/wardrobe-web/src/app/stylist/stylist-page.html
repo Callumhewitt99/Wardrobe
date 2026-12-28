@@ -1,0 +1,286 @@
+<header class="page-heading">
+  <div>
+    <h1>Style an outfit</h1>
+    <p class="introduction">Start with an occasion or a piece you want to wear.</p>
+  </div>
+  <a class="button quiet" routerLink="/outfits">Saved looks →</a>
+</header>
+<div class="stylist-workspace">
+  <form
+    id="outfit-brief"
+    class="simple-panel stylist-brief"
+    (submit)="generate($event)"
+    aria-labelledby="brief-heading"
+  >
+    <h2 id="brief-heading">Outfit brief</h2>
+    <fieldset [disabled]="busy()">
+      <div class="field">
+        <label for="occasion">Occasion</label>
+        <textarea
+          id="occasion"
+          name="occasion"
+          rows="3"
+          required
+          maxlength="500"
+          placeholder="Dinner after work, with a short walk home"
+        ></textarea>
+      </div>
+      <div class="form-grid stylist-fields">
+        <div class="field">
+          <label for="dress-code">Dress code</label
+          ><select id="dress-code" name="dressCode">
+            <option value="">Any dress code</option>
+            @for (option of options; track option) {
+              @if (option !== 'Unknown') {
+                <option [value]="option">{{ label(option) }}</option>
+              }
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="option-count">Outfit options</label
+          ><select id="option-count" name="count">
+            <option value="1">1 option</option>
+            <option value="2" selected>2 options</option>
+            <option value="3">3 options</option>
+          </select>
+        </div>
+      </div>
+      <details class="stylist-weather">
+        <summary>Manual weather <span class="muted">(optional)</span></summary>
+        <div class="form-grid">
+          <div class="field">
+            <label for="temperature">Temperature (°C)</label
+            ><input
+              id="temperature"
+              name="temperature"
+              type="number"
+              min="-60"
+              max="60"
+              step="any"
+              inputmode="decimal"
+            />
+          </div>
+          <div class="field">
+            <label for="precipitation">Precipitation</label
+            ><select id="precipitation" name="precipitation">
+              @for (option of precipitationOptions; track option) {
+                <option [value]="option">
+                  {{ option === 'Mixed' ? 'Mixed rain and snow' : option }}
+                </option>
+              }
+            </select>
+          </div>
+        </div>
+      </details>
+    </fieldset>
+    <p class="field-help">
+      If cloud styling is enabled on this host, your brief and a shortlist of garment names and
+      attributes go to the configured provider.
+    </p>
+    <div class="actions">
+      <button type="submit" id="generate-outfits" [disabled]="busy()">
+        {{ result() ? 'Regenerate outfits' : 'Generate outfits' }}
+      </button>
+      @if (generating()) {
+        <button class="quiet" type="button" (click)="cancel()">Cancel generation</button>
+      }
+    </div>
+    @if (generating()) {
+      <div class="generation-progress" role="status">
+        <p>Putting together eligible pieces…</p>
+        <progress aria-label="Generating outfits"></progress>
+      </div>
+    }
+  </form>
+  <section class="simple-panel stylist-constraints" aria-labelledby="lock-heading">
+    <div class="section-heading">
+      <h2 id="lock-heading">Pieces to keep</h2>
+      <button
+        class="quiet small"
+        type="button"
+        [disabled]="busy()"
+        [attr.aria-expanded]="pickerOpen()"
+        (click)="pickerOpen.set(!pickerOpen())"
+      >
+        {{ pickerOpen() ? 'Close picker' : 'Choose from wardrobe' }}
+      </button>
+    </div>
+    @if (locks().length) {
+      <ul class="constraint-list">
+        @for (piece of locks(); track piece.clothingItemId) {
+          <li>
+            <span
+              ><strong>{{ piece.name }}</strong
+              ><small>{{ label(piece.slot) }}</small></span
+            >
+            <button
+              class="quiet small"
+              type="button"
+              [disabled]="busy()"
+              [attr.aria-label]="'Unlock ' + piece.name"
+              (click)="removeLock(piece.clothingItemId)"
+            >
+              Unlock
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="field-help">
+        Lock a piece here or in an outfit option to keep its slot when you regenerate.
+      </p>
+    }
+    @if (pickerOpen()) {
+      <app-outfit-picker (chosen)="addLock($event)" />
+    }
+    @if (exclusions().length) {
+      <h3 class="excluded-heading">Pieces to skip</h3>
+      <ul class="constraint-list">
+        @for (piece of exclusions(); track piece.clothingItemId) {
+          <li>
+            <span>{{ piece.name }}</span><button
+              class="quiet small"
+              type="button"
+              [disabled]="busy()"
+              [attr.aria-label]="'Allow ' + piece.name"
+              (click)="removeExclusion(piece.clothingItemId)"
+            >
+              Allow
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    <p class="field-help" role="status">{{ constraintNotice() }}</p>
+  </section>
+</div>
+@if (issue(); as issue) {
+  <section class="notice error stylist-feedback" role="alert">
+    <h2>Couldn’t generate a complete outfit</h2>
+    <p>{{ issue.message }}</p>
+    @if (issue.missing.length) {
+      <p>Check your available pieces in these categories:</p>
+      <ul>
+        @for (category of issue.missing; track category) {
+          <li>{{ label(category) }}</li>
+        }
+      </ul>
+    }
+    @if (issue.missing.length) {
+      <a class="text-link" routerLink="/wardrobe">Review your wardrobe →</a>
+    }
+  </section>
+}
+<p class="operation-message" role="status">{{ notice() }}</p>
+@if (result(); as result) {
+  <section class="stylist-results" aria-labelledby="stylist-results">
+    <div class="section-heading">
+      <div>
+        <h2 id="stylist-results" tabindex="-1">Outfit options</h2>
+        <p class="field-help">{{ result.request.occasion }}</p>
+      </div>
+      <span class="status-chip">{{ sourceLabel[result.response.source] }}</span>
+    </div>
+    @if (result.response.warnings.length) {
+      <ul class="notice outfit-warnings">
+        @for (warning of result.response.warnings; track $index) {
+          <li>{{ warning }}</li>
+        }
+      </ul>
+    }
+    @if (result.response.suggestions.length > 1) {
+      <div class="actions option-buttons" role="group" aria-label="Choose an outfit option">
+        @for (option of result.response.suggestions; track $index) {
+          <button
+            class="quiet small"
+            type="button"
+            [disabled]="busy()"
+            [attr.aria-pressed]="selected() === $index"
+            (click)="select($index)"
+          >
+            Option {{ $index + 1 }}
+          </button>
+        }
+      </div>
+    }
+    @if (look(); as outfit) {
+      <article class="look-sheet">
+        <div class="look-sheet-heading">
+          <h3>{{ outfit.title }}</h3>
+          <p>{{ outfit.explanation }}</p>
+        </div>
+        <app-outfit-board
+          [items]="outfit.items"
+          [interactive]="true"
+          [busy]="busy()"
+          [lockKeys]="lockKeys()"
+          [lockItems]="lockIds()"
+          [excluded]="excludeIds()"
+          (lock)="toggleLock($event)"
+          (exclude)="toggleExclude($event)"
+        />
+        <div class="actions">
+          <button class="quiet" type="submit" form="outfit-brief" [disabled]="busy()">
+            {{ generating() ? 'Generating…' : 'Regenerate with current locks' }}
+          </button>
+          @if (generating()) {
+            <button class="quiet" type="button" (click)="cancel()">Cancel generation</button>
+          }
+        </div>
+        @if (savedId(); as id) {
+          <div class="notice">
+            <p role="status">Look saved.</p>
+            <a class="text-link" [routerLink]="['/outfits', id]">Open saved look to mark worn →</a>
+          </div>
+        } @else {
+          <form class="look-save-form" (submit)="save($event)">
+            <fieldset [disabled]="busy()">
+              <legend>Save this look</legend>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="save-look-name">Name</label
+                  ><input
+                    id="save-look-name"
+                    name="name"
+                    required
+                    maxlength="160"
+                    [value]="saveName()"
+                    (input)="editSaveField($event, 'name')"
+                  />
+                </div>
+                <div class="field">
+                  <label for="save-look-notes">Notes <span class="muted">(optional)</span></label
+                  ><textarea
+                    id="save-look-notes"
+                    name="notes"
+                    rows="2"
+                    maxlength="2000"
+                    [value]="saveNotes()"
+                    (input)="editSaveField($event, 'notes')"
+                  ></textarea>
+                </div>
+              </div>
+            </fieldset>
+            @if (!matchesConstraints()) {
+              <p class="field-help">
+                Regenerate to apply your current locks and exclusions before saving this option.
+              </p>
+            }
+            @if (saveError()) {
+              <div class="notice error" role="alert">
+                <p>{{ saveError() }}</p>
+                <a class="text-link" routerLink="/outfits">Saved looks →</a>
+              </div>
+            }
+            <div class="actions">
+              <button type="submit" [disabled]="busy() || !matchesConstraints()">
+                {{ saving() ? 'Saving…' : 'Save look' }}
+              </button>
+            </div>
+          </form>
+        }
+      </article>
+    }
+  </section>
+}

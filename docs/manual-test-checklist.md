@@ -1,6 +1,6 @@
 # Manual acceptance checks
 
-WP-00 through WP-03 were accepted by the owner. WP-04 is implemented in source and awaits owner review. The unexecuted entries below remain verification references, not acceptance claims. This implementation session runs no builds or tests and does not start either application or owner command.
+The owner accepted WP-00 through WP-05. WP-06 source awaits owner review. The entries below remain references for owner verification. Builds, tests and application startup remain deferred.
 
 ## WP-00 owner verification
 
@@ -78,4 +78,4 @@ These entries are documentation references only. This session adds/runs no tests
 - [ ] Manual save, nullable clearing, currency-scale price parsing, availability/seasons, suggestion corrections/uncertainty/fake labels, stale 409 retention, discard, archive and restore behave as documented.
 - [ ] Keyboard/screen-reader/focus/status/error behavior, reduced motion, touch controls, safe areas, and 375/768/1440 CSS-pixel widths are reviewed on actual browsers. iPhone capture/format behavior and memory/performance are measured separately.
 
-No check above was executed here. Client lint/format is source verification only. No screenshots/device/runtime or build/test success is inferred. WP-05 stays gated on owner acceptance or explicit direction.
+The owner accepted WP-04 and WP-05. Browser, device and runtime verification remain deferred. WP-06 verification items appear in the [stylist handoff](browser-stylist.md).

@@ -1,0 +1,86 @@
+<header class="page-heading">
+  <div>
+    <h1>Saved looks</h1>
+    <p class="introduction">Revisit combinations, keep notes, and record when you wore them.</p>
+  </div>
+  <a class="button" routerLink="/stylist">Style an outfit →</a>
+</header>
+<div class="result-summary" role="status">
+  @if (loading()) {
+    Loading saved looks…
+  } @else if (page(); as result) {
+    @if (!error()) {
+      {{ result.totalCount }} saved {{ result.totalCount === 1 ? 'look' : 'looks' }}
+    }
+  }
+</div>
+@if (error()) {
+  <div class="notice error" role="alert">
+    <p>{{ error() }}</p>
+    <button class="quiet" type="button" (click)="retry()">Try again</button>
+  </div>
+}
+@if (page(); as result) {
+  @if (result.items.length) {
+    <div class="saved-looks-grid">
+      @for (outfit of result.items; track outfit.id) {
+        <article class="saved-look-card">
+          @if (outfit.items.length) {
+            <div class="saved-look-preview">
+              @for (item of outfit.items.slice(0, 2); track item.clothingItemId) {
+                <app-garment-image
+                  [source]="item.imageUrl"
+                  [itemId]="item.clothingItemId"
+                  [name]="item.name"
+                />
+              }
+            </div>
+          }
+          <div class="saved-look-copy">
+            <h2>
+              <a [routerLink]="['/outfits', outfit.id]">{{ outfit.name }}</a>
+            </h2>
+            <p>{{ outfit.occasion }}</p>
+            <p class="field-help">
+              {{ outfit.items.length }} pieces
+              @if (outfit.warnings.length) {
+                · Check availability
+              }
+            </p>
+          </div>
+        </article>
+      }
+    </div>
+    @if (result.totalCount > result.pageSize || result.page > 1) {
+      <nav class="pagination" aria-label="Saved look pages">
+        <button
+          class="quiet"
+          type="button"
+          [disabled]="loading() || result.page <= 1"
+          (click)="load(result.page - 1)"
+        >
+          ← Previous
+        </button>
+        <span>Page {{ result.page }}</span>
+        <button
+          class="quiet"
+          type="button"
+          [disabled]="
+            loading() ||
+            result.page * result.pageSize >= result.totalCount ||
+            result.page >= 1000000
+          "
+          (click)="load(result.page + 1)"
+        >
+          Next →
+        </button>
+      </nav>
+    }
+  } @else if (!loading()) {
+    <div class="empty-state">
+      <h2>No saved looks yet</h2>
+      <p>Generate an outfit from your wardrobe, then save a combination you’d wear again.</p>
+      <a class="button" routerLink="/stylist">Build an outfit</a>
+    </div>
+  }
+}

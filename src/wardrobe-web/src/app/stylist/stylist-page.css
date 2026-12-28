@@ -1,0 +1,108 @@
+.stylist-workspace {
+  display: grid;
+  gap: 1rem;
+  align-items: start;
+}
+.stylist-brief {
+  border-top: 3px solid var(--green);
+}
+.stylist-brief h2,
+.stylist-constraints h2 {
+  margin-bottom: 1rem;
+}
+.stylist-fields,
+.stylist-weather {
+  margin-top: 1rem;
+}
+.stylist-weather {
+  border-top: 1px solid var(--line);
+}
+.stylist-weather .form-grid {
+  padding-bottom: 0.75rem;
+}
+.stylist-constraints {
+  background: var(--wash);
+}
+.stylist-constraints .section-heading h2 {
+  margin: 0;
+}
+.constraint-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.constraint-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+.constraint-list span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.constraint-list small {
+  display: block;
+  color: var(--muted);
+  margin-top: 0.2rem;
+}
+.excluded-heading {
+  margin-top: 1.4rem;
+}
+.stylist-results {
+  border-top: 1px solid var(--line);
+  padding-top: 1.6rem;
+}
+.stylist-results h2 {
+  font-family: Georgia, serif;
+  font-size: 2rem;
+  font-weight: normal;
+}
+.option-buttons {
+  margin-bottom: 1rem;
+}
+.option-buttons button[aria-pressed='true'] {
+  background: var(--green);
+  border-color: var(--green);
+  color: white;
+}
+.look-sheet {
+  padding: clamp(1rem, 3vw, 1.6rem);
+  border: 1px solid var(--line);
+  background: var(--white);
+}
+.look-sheet-heading {
+  margin-bottom: 1.2rem;
+}
+.look-sheet-heading h3 {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-size: clamp(1.5rem, 3vw, 2.35rem);
+  font-weight: normal;
+  overflow-wrap: anywhere;
+}
+.look-sheet-heading p {
+  color: var(--muted);
+  max-width: 65ch;
+  overflow-wrap: anywhere;
+}
+.look-save-form {
+  border-top: 1px solid var(--line);
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+}
+.look-save-form legend {
+  padding: 0;
+  margin-bottom: 0.85rem;
+  font-weight: 600;
+}
+.generation-progress p {
+  margin-bottom: 0.5rem;
+}
+@media (min-width: 820px) {
+  .stylist-workspace {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  }
+}

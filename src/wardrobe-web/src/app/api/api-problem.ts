@@ -48,8 +48,18 @@ export function apiProblem(
     vision_consent_required: 'Cloud photo processing is off. Manual review remains available.',
     vision_configuration_required:
       'Recognition is not configured. Manual review remains available.',
+    outfit_infeasible:
+      'A complete outfit needs footwear and either a one-piece or both a top and bottom. Check ready, available garments or adjust your locks and exclusions.',
+    invalid_locked_items:
+      'A locked piece is unavailable or does not fit its slot. Check the wardrobe or unlock the piece and regenerate.',
+    outfit_items_unavailable:
+      'One or more pieces are no longer ready and available. Check the wardrobe and regenerate before saving.',
+    invalid_outfit:
+      'This combination does not cover the required slots. Generate a fresh option before saving.',
+    outfit_inventory_changed:
+      'Availability changed during generation. Check your locks and try again.',
   };
-  let message = code ? messages[code] : undefined;
+  let message = code && Object.hasOwn(messages, code) ? messages[code] : undefined;
   if (!message) {
     if (status === 0)
       message =
