@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-28
 Target release: P0
-Active branch: wp-07-trip-planner, based on accepted WP-06 commit 1fa74ec
+Active branch: wp-08-trip-frontend, based on accepted WP-07 commit 667bee7
 
 | Package | Status | Owner/branch | Evidence / blocker |
 |---|---|---|---|
@@ -13,19 +13,39 @@ Active branch: wp-07-trip-planner, based on accepted WP-06 commit 1fa74ec
 | WP-04 | Accepted and committed | wp-04-wardrobe-frontend | Owner accepted the browser wardrobe. Commit 810d935. Build and device verification remain deferred. |
 | WP-05 | Accepted and committed | wp-05-stylist-engine | Commit c08fcae. Runtime verification remains deferred. |
 | WP-06 | Accepted and committed | wp-06-stylist-frontend | Commit 1fa74ec. Build and browser verification remain deferred. |
-| WP-07 | Accepted by owner | wp-07-trip-planner | Owner accepted the trip and packing API. Runtime verification remains deferred. |
-| WP-08 | Authorized | — | Begin on a new branch after committing WP-07. |
-| WP-09 | Not started | — | Depends on WP-01 through WP-08. |
+| WP-07 | Accepted and committed | wp-07-trip-planner | Commit 667bee7. Runtime verification remains deferred. |
+| WP-08 | Accepted by owner | wp-08-trip-frontend | Owner accepted the trip and packing screens. Build and browser verification remain deferred. |
+| WP-09 | Authorized | — | Begin on a new branch after committing WP-08. |
 | WP-10 | Not started | — | Requires accepted P0 release. |
 | WP-11 | Not started | — | Requires accepted P0 release and separate approval. |
 
-## WP-07 handoff
+## WP-08 handoff
+
+- WP-07 was accepted and committed as 667bee7. The owner accepted WP-08 and requested its commit and a new WP-09 branch.
+- Authenticated /trips, /trips/new and /trips/:id use the existing trip API. The responsive navigation enables Trips on desktop and mobile. Calendar fields stay in YYYY-MM-DD and render without a local time zone shift.
+- Trip details cover dates and packing preferences. The day editor supports daytime and evening activities, dress codes and manual weather. A date change that removes planned outfits displays the server's affected dates and requires confirmation before resubmission.
+- Generation shows progress and private outfit boards, with existing plans visible until save succeeds. Regeneration asks for confirmation. Stopping the wait, encountering a stale version or losing a write response prompts a reload before another write. Dirty inputs remain until a successful save or an explicit discard.
+- Packing groups unique planned garments with use dates and editable manual extras. Checkbox and manual edits use the latest displayed trip version and update from the saved response. Regeneration and reload use the backend's retained manual entries and packed flags.
+- The owner excluded builds and tests. Compilation, browser verification, the full itinerary generation and reload flow, responsive interaction and stale recovery remain unverified. The owner authorized WP-09. [Browser trips handoff](browser-trips.md)
+
+## WP-08 verification
+
+| Check | Result |
+|---|---|
+| Accepted WP-07 scan and Git | Whitespace and redacted secret scan passed before 667bee7. The new branch started clean. |
+| Contract and source review | Reviewed route wiring, calendar-only dates, confirmations, mutation versions, unchanged drafts and checklist responses. |
+| Angular lint and Prettier check | Both passed. |
+| Source integrity and whitespace | Inspected 207 files, parsed 18 JSON files and 38 TypeScript sources, and resolved relative client imports and template/style paths. The imported specification SHA-256 remains unchanged. git diff --check passed. |
+| Redacted Gitleaks scan | Exit 0. No leaks found. |
+| Builds, tests, app startup, browser flows and provider calls | Deferred. |
+
+## Accepted WP-07 handoff
 
 - WP-06 was accepted and committed as 1fa74ec. The owner accepted WP-07 and requested its commit and a new WP-08 branch.
 - The authenticated trips API creates inclusive DateOnly days, edits per-day activities, dress codes and manual conditions, and supports an optional evening outfit. Versioned metadata, day, generation and packing writes share the trip's version. Date edits keep overlaps and require confirmation before removing days with saved outfits.
 - Local planning reuses stylist slot and ranking rules, covers every requested outfit, honors no-reuse and warns when a soft packing target is exceeded. A bounded option reuses the existing stylist provider for up to four calls under its existing quota and concurrency gate. Real trip assistance also needs separate host consent. No provider was enabled or invoked by this work.
 - The whole plan validates before opening the write transaction. The transaction rechecks version and eligibility, then replaces outfits and reconciles one generated checklist row per garment. It preserves manual extras and retained packed states. The response derives each garment's use dates from saved outfit rows.
-- WP-07 uses the existing trip schema and JSON fields. No migration or database upgrade was generated or executed. Browser trip screens remain WP-08. [Trip planner handoff](trip-planning.md)
+- WP-07 uses the existing trip schema and JSON fields. No migration or database upgrade was generated or executed. WP-08 now adds the browser screens. [Trip planner handoff](trip-planning.md)
 
 ## WP-07 verification
 

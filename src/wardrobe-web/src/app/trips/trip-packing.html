@@ -1,0 +1,176 @@
+<section aria-labelledby="packing-heading">
+  <div class="section-heading">
+    <div>
+      <h2 id="packing-heading">Packing checklist</h2>
+      @if (entries().length) {
+        <p class="field-help" role="status">
+          {{ packed() }} of {{ entries().length }} entries packed
+        </p>
+      }
+    </div>
+    <button
+      class="quiet"
+      id="add-packing-extra"
+      type="button"
+      [disabled]="busy()"
+      (click)="started.emit(null)"
+    >
+      Add manual extra
+    </button>
+  </div>
+  @if (entries().length) {
+    <progress
+      [value]="packed()"
+      [max]="entries().length"
+      aria-label="Checklist entries packed"
+    ></progress>
+  }
+  @for (form of editor(); track form.key) {
+    <form
+      class="simple-panel packing-form"
+      id="packing-editor"
+      (submit)="submit($event, form)"
+      (input)="edited.emit()"
+    >
+      <fieldset [disabled]="busy()">
+        <legend>{{ form.entryId ? 'Edit manual extra' : 'Add manual extra' }}</legend>
+        <div class="form-grid">
+          <div class="field">
+            <label for="packing-label">Item name</label
+            ><input
+              id="packing-label"
+              name="label"
+              maxlength="200"
+              required
+              [value]="form.fields.label"
+            />
+          </div>
+          <div class="field">
+            <label for="packing-quantity">Quantity</label
+            ><input
+              id="packing-quantity"
+              name="quantity"
+              type="number"
+              min="1"
+              max="9999"
+              step="1"
+              required
+              [value]="form.fields.quantity"
+            />
+          </div>
+        </div>
+      </fieldset>
+      @if (error()) {
+        <p class="notice error" role="alert">{{ error() }}</p>
+      }
+      <div class="actions">
+        <button type="submit" [disabled]="busy()">
+          {{ form.entryId ? 'Save extra' : 'Add to checklist' }}
+        </button>
+        <button class="quiet" type="button" [disabled]="busy()" (click)="cancelled.emit()">
+          Close editor
+        </button>
+      </div>
+    </form>
+  }
+  <div class="packing-columns">
+    <section aria-labelledby="planned-pieces-heading">
+      <h3 id="planned-pieces-heading">From your outfits</h3>
+      @if (generated().length) {
+        <ul class="packing-list">
+          @for (entry of generated(); track entry.id) {
+            <li>
+              <label class="packing-check">
+                <input
+                  type="checkbox"
+                  [checked]="entry.isPacked"
+                  [disabled]="busy()"
+                  (change)="toggle($event, entry)"
+                />
+                <span>{{ entry.label }}</span>
+              </label>
+              @if (entry.clothingItemId) {
+                <a
+                  class="text-link packing-piece-link"
+                  [routerLink]="['/wardrobe', entry.clothingItemId]"
+                  [attr.aria-label]="'View ' + entry.label + ' in wardrobe'"
+                  >View piece →</a
+                >
+              }
+              @if (entry.isUnavailable) {
+                <p class="field-help packing-unavailable">
+                  This wardrobe piece needs attention before travel.
+                </p>
+              }
+              @if (entry.useDates.length) {
+                <ul class="packing-dates" aria-label="Outfit dates">
+                  @for (date of entry.useDates; track date) {
+                    <li>
+                      <time [attr.datetime]="date" [attr.aria-label]="longDate(date)">{{
+                        shortDate(date)
+                      }}</time>
+                    </li>
+                  }
+                </ul>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="field-help">
+          {{
+            planning()
+              ? 'Planning outfits for this trip…'
+              : 'Generate outfits to add wardrobe pieces to this checklist.'
+          }}
+        </p>
+      }
+    </section>
+    <section aria-labelledby="extras-heading">
+      <h3 id="extras-heading">Manual extras</h3>
+      @if (extras().length) {
+        <ul class="packing-list">
+          @for (entry of extras(); track entry.id) {
+            <li>
+              <label class="packing-check">
+                <input
+                  type="checkbox"
+                  [checked]="entry.isPacked"
+                  [disabled]="busy()"
+                  (change)="toggle($event, entry)"
+                />
+                <span
+                  >{{ entry.label }} <small class="muted">× {{ entry.quantity }}</small></span
+                >
+              </label>
+              <div class="packing-row-actions">
+                <button
+                  class="quiet small"
+                  type="button"
+                  [disabled]="busy()"
+                  [attr.aria-label]="'Edit ' + entry.label"
+                  (click)="started.emit(entry)"
+                >
+                  Edit
+                </button>
+                <button
+                  class="quiet small"
+                  type="button"
+                  [disabled]="busy()"
+                  [attr.aria-label]="'Remove ' + entry.label"
+                  (click)="removed.emit(entry)"
+                >
+                  Remove
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="field-help">
+          Add non-clothing essentials here. They stay on the list when you regenerate outfits.
+        </p>
+      }
+    </section>
+  </div>
+</section>

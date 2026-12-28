@@ -1,0 +1,114 @@
+<form
+  class="trip-form"
+  (submit)="submit($event)"
+  (input)="change($event)"
+  (change)="change($event)"
+  [attr.aria-busy]="busy()"
+>
+  <fieldset [disabled]="busy()">
+    <legend class="sr-only">Trip details</legend>
+    <div class="form-grid">
+      <div class="field">
+        <label for="trip-title">Trip name</label>
+        <input
+          id="trip-title"
+          name="title"
+          maxlength="160"
+          required
+          [value]="initial()?.title ?? ''"
+        />
+      </div>
+      <div class="field">
+        <label for="trip-destination">Destination</label>
+        <input
+          id="trip-destination"
+          name="destination"
+          maxlength="200"
+          required
+          [value]="initial()?.destination ?? ''"
+        />
+      </div>
+      <div class="field">
+        <label for="trip-start">Start date</label>
+        <input
+          id="trip-start"
+          name="startDate"
+          type="date"
+          required
+          [value]="initial()?.startDate ?? today()"
+          aria-describedby="trip-range-help"
+        />
+      </div>
+      <div class="field">
+        <label for="trip-end">End date</label>
+        <input
+          id="trip-end"
+          name="endDate"
+          type="date"
+          required
+          [value]="initial()?.endDate ?? today()"
+          aria-describedby="trip-range-help"
+        />
+      </div>
+    </div>
+    <p class="field-help" id="trip-range-help" role="status">
+      @if (duration(); as days) {
+        @if (days >= 1 && days <= 14) {
+          {{ days }} {{ days === 1 ? 'calendar day' : 'calendar days' }} ·
+        }
+      }
+      Both dates count toward the 14-day limit.
+    </p>
+    <div class="field">
+      <label for="trip-zone">Time zone <span class="muted">(optional)</span></label>
+      <input
+        id="trip-zone"
+        name="timeZoneId"
+        maxlength="100"
+        [value]="initial()?.timeZoneId ?? ''"
+        placeholder="e.g. Europe/London"
+        aria-describedby="trip-zone-help"
+      />
+      <p class="field-help" id="trip-zone-help">Trip dates stay on the calendar days you choose.</p>
+    </div>
+  </fieldset>
+  @if (initial(); as trip) {
+    <fieldset class="trip-preferences" [disabled]="busy()">
+      <legend>Packing preferences</legend>
+      <label class="check-label"
+        ><input type="checkbox" name="allowReuse" [checked]="trip.preferences.allowClothingReuse" />
+        Allow garments to repeat across outfits</label
+      >
+      <label class="check-label"
+        ><input type="checkbox" name="laundry" [checked]="trip.preferences.hasLaundryAccess" />
+        Laundry is available</label
+      >
+      <div class="field">
+        <label for="trip-target"
+          >Distinct garment target <span class="muted">(optional)</span></label
+        >
+        <input
+          id="trip-target"
+          type="number"
+          name="target"
+          min="1"
+          max="280"
+          step="1"
+          [value]="trip.preferences.maxDistinctClothingItems ?? ''"
+          aria-describedby="trip-target-help"
+        />
+        <p class="field-help" id="trip-target-help">
+          A planning goal. The planner may use more pieces to complete each outfit.
+        </p>
+      </div>
+    </fieldset>
+  }
+  @if (error()) {
+    <p class="notice error" role="alert">{{ error() }}</p>
+  }
+  <div class="actions">
+    <button type="submit" [disabled]="busy()">
+      {{ busy() ? 'Saving…' : initial() ? 'Save trip details' : 'Create trip' }}
+    </button>
+  </div>
+</form>

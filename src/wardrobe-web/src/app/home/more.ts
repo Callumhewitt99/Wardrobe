@@ -21,6 +21,7 @@ import { RouterLink } from '@angular/router';
           <li><a routerLink="/wardrobe/add">Add clothing →</a></li>
           <li><a routerLink="/stylist">Style an outfit →</a></li>
           <li><a routerLink="/outfits">Saved looks →</a></li>
+          <li><a routerLink="/trips">Trips and packing →</a></li>
         </ul>
       </section>
       <section class="simple-panel">
@@ -41,9 +42,7 @@ import { RouterLink } from '@angular/router';
       </section>
       <section class="simple-panel">
         <h2>Still to come</h2>
-        <p>
-          Trip planning, provider settings, and backup and restore arrive in later work packages.
-        </p>
+        <p>Provider settings and backup and restore arrive in later work packages.</p>
       </section>
     </div>
   `,

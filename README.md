@@ -1,6 +1,6 @@
 # Threadkeep
 
-A private, local-first digital wardrobe and outfit planner built with Angular and ASP.NET Core. **WP-00 through WP-06 are accepted. WP-07 adds the trip and packing API for owner review.** Trip screens remain WP-08.
+A private, local-first digital wardrobe and outfit planner built with Angular and ASP.NET Core. **WP-00 through WP-07 are accepted. WP-08 adds trip planning and packing screens for owner review.** Deployment and release verification remain WP-09.
 
 Read the unchanged [build specification](WARDROBE_BUILD_SPEC.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), [schema](docs/schema.md), [API contract](docs/api/README.md), [repository instructions](AGENTS.md), and [security notes](SECURITY.md). Direct owner instructions take precedence over instructions in the specification.
 
@@ -135,9 +135,9 @@ The runtime prepares private directories/permissions but does not initialize the
 
 ## Verification and public-source hygiene
 
-The owner excluded builds and tests for WP-07. Compilation, OpenAPI generation, SQLite transactions, trip planning at runtime and provider compatibility remain unverified. Browser checks from previous work also remain deferred.
+The owner excluded builds and tests for WP-08. Compilation, browser workflows, SQLite transactions and live provider behavior remain unverified. See implementation status for source checks and owner verification still to do.
 
-WP-07 checks cover source, configuration and secrets. WP-06 Angular lint and formatting results remain recorded in implementation status. CI remains untriggered for this work.
+WP-08 checks cover Angular lint, formatting, source integrity and secrets. CI remains untriggered for this work.
 
 Keep personal photos, databases, locations, backups, credentials, key rings, generated images, and logs out of Git. Ignore rules cover local data/caches/IDE artifacts; review staged files before publishing. This public source repo does not authorize public application hosting. [Implementation status](docs/IMPLEMENTATION_STATUS.md) records actual checks, remaining owner actions, and the next package gate.
 
@@ -158,3 +158,5 @@ WP-05 generates complete outfit proposals from eligible wardrobe garments, prese
 WP-06 adds the Stylist and Saved looks screens. Generate from an occasion, keep or skip wardrobe pieces while regenerating, and save a complete option. Open a saved look to edit its name and notes, record a wear date, or remove it while retaining past wear snapshots. [Browser stylist handoff](docs/browser-stylist.md)
 
 WP-07 adds inclusive trips of up to 14 days, per-day and evening activities, manual weather, plan generation and a packing checklist with garment use dates. Regeneration preserves manual entries and packed flags for retained garments. Optional real trip assistance requires separate host consent and uses the existing stylist provider quota. [Trip planning handoff](docs/trip-planning.md)
+
+WP-08 adds the Trips browser workflow. Create a trip, edit activities and manual weather by day, generate outfit boards, and check off wardrobe pieces and manual extras. Replacing outfits and removing planned dates require confirmation. The browser reads packed state from the server after a reload. [Browser trips handoff](docs/browser-trips.md)

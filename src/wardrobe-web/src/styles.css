@@ -1151,3 +1151,219 @@ progress {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+
+/* Trips */
+.trip-create-panel,
+.trip-details-panel {
+  max-width: 52rem;
+}
+.trip-list {
+  display: grid;
+  gap: 1rem;
+}
+.trip-list-card {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--green);
+  background: var(--white);
+  padding: 1.25rem 1.5rem;
+  overflow-wrap: anywhere;
+}
+.trip-list-card h2 a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  font-family: Georgia, serif;
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  font-weight: normal;
+}
+.trip-duration,
+.trip-dates {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin: 0.45rem 0 0;
+}
+.trip-destination {
+  color: var(--green);
+  font-weight: 600;
+  margin: 0 0 0.45rem;
+  overflow-wrap: anywhere;
+}
+.trip-plan-actions,
+.trip-section-switch {
+  display: flex;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+.trip-section-switch {
+  margin: 1.4rem 0;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+.trip-section-switch [aria-pressed='true'],
+.trip-day-switcher [aria-pressed='true'] {
+  background: var(--green);
+  border-color: var(--green);
+  color: white;
+}
+.trip-day-switcher {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(4.6rem, 1fr));
+  gap: 0.55rem;
+  margin-block: 1rem 1.5rem;
+}
+.trip-date-button {
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.12rem;
+  padding-inline: 0.25rem;
+  font-size: 0.8rem;
+}
+.trip-date-button time {
+  white-space: nowrap;
+  font-weight: 650;
+}
+.trip-day-content {
+  border-top: 1px solid var(--line);
+  padding-top: 1.15rem;
+}
+.trip-day-content h3 {
+  font:
+    normal clamp(1.45rem, 5vw, 2rem)/1.3 Georgia,
+    serif;
+  margin: 0;
+}
+.trip-day-facts {
+  display: grid;
+  gap: 0.8rem;
+  margin: 0 0 1.25rem;
+}
+.trip-day-facts > div {
+  min-width: 0;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.trip-day-facts dt {
+  color: var(--green);
+  font-size: 0.82rem;
+  font-weight: 650;
+  margin-bottom: 0.35rem;
+}
+.trip-day-facts dd {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.trip-day-facts dd small {
+  display: block;
+  color: var(--muted);
+  margin-top: 0.35rem;
+}
+.trip-day-facts dd span + span {
+  margin-inline-start: 0.65rem;
+}
+.trip-outfit,
+.trip-empty-day {
+  margin-block: 0.8rem 1.5rem;
+}
+.trip-outfit h4,
+.trip-empty-day h4 {
+  margin: 0 0 0.75rem;
+  font:
+    normal 1.5rem/1.25 Georgia,
+    serif;
+}
+.trip-day-editor fieldset + fieldset,
+.trip-preferences {
+  margin-top: 1.15rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.65rem;
+}
+.trip-preferences legend,
+.trip-day-editor legend,
+.packing-form legend {
+  font-weight: 650;
+  margin-bottom: 0.55rem;
+  padding-inline-end: 0.5rem;
+}
+.trip-weather-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+.trip-weather-fields .field:last-child {
+  grid-column: 1 / -1;
+}
+.trip-details-panel > button {
+  margin-top: 0.8rem;
+}
+.packing-form {
+  margin-block: 1rem 1.15rem;
+}
+.packing-columns {
+  display: grid;
+  gap: 1.4rem;
+  margin-top: 1.25rem;
+}
+.packing-columns > section {
+  min-width: 0;
+}
+.packing-list,
+.packing-dates {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.packing-list > li {
+  padding: 0.55rem 0.1rem;
+  border-top: 1px solid var(--line);
+}
+.packing-check {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 44px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.packing-check input {
+  flex: 0 0 auto;
+}
+.packing-row-actions,
+.packing-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.packing-piece-link {
+  font-size: 0.8rem;
+}
+.packing-dates li {
+  margin-top: 0.25rem;
+  padding: 0.3rem 0.45rem;
+  background: var(--wash);
+  color: var(--green);
+  font-size: 0.75rem;
+}
+.packing-unavailable {
+  color: var(--error);
+}
+@media (min-width: 670px) {
+  .trip-list,
+  .trip-day-facts,
+  .packing-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .trip-weather-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .trip-weather-fields .field:last-child {
+    grid-column: auto;
+  }
+}
+@media (min-width: 1240px) {
+  .trip-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

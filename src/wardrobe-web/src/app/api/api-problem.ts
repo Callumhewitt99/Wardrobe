@@ -58,6 +58,26 @@ export function apiProblem(
       'This combination does not cover the required slots. Generate a fresh option before saving.',
     outfit_inventory_changed:
       'Availability changed during generation. Check your locks and try again.',
+    invalid_trip_dates: 'Choose a valid range of one to 14 calendar days, including both dates.',
+    trip_date_confirmation_required:
+      'These dates have saved outfits. Confirm the removal before saving.',
+    trip_outfit_infeasible:
+      'Ready clothing cannot cover every outfit on these dates. Check footwear and either a one-piece or both a top and bottom.',
+    trip_reuse_disabled_infeasible:
+      'There are too few ready pieces for this itinerary without reuse. Allow garments to repeat or add available pieces.',
+    invalid_trip_plan:
+      'The proposed outfits could not cover every date. The saved plan is still available.',
+    trip_inventory_changed:
+      'Garment availability changed during planning. Review the wardrobe and regenerate.',
+    trip_days_changed:
+      'The trip dates changed during planning. Reload the trip before trying again.',
+    trip_days_incomplete:
+      'The saved itinerary is missing dates from the trip range. Review the trip details before planning.',
+    trip_planning_timeout:
+      'Planning took too long. Your saved outfits and checklist are still available.',
+    generated_packing_fields: 'Only the packed flag can change on a piece from the itinerary.',
+    generated_packing_removal:
+      'Regenerate the outfits to change which wardrobe pieces are included.',
   };
   let message = code && Object.hasOwn(messages, code) ? messages[code] : undefined;
   if (!message) {

@@ -13,7 +13,7 @@ WP-04 was accepted and committed as 810d935. Browser, certificate and runtime ve
 | /wardrobe/:id | Private Original/Thumbnail/Processed views with original/text fallback; metadata save/approval, separate suggestion review/correction/discard, durable job statuses/retry, archive/restore. |
 | /more | Navigation and privacy/scope information; no provider settings or backup controls. |
 
-The responsive navigation now links to Stylist. Saved looks is visible in the desktop sidebar and reachable through Stylist, Today and More on mobile. Trips remains labelled unavailable. Below 960 CSS pixels, the navigation uses a four-entry bottom bar with safe-area spacing. Today remains reachable through the wordmark and More. Device and browser verification remain deferred.
+The responsive navigation links to Wardrobe, Stylist, Trips and More. Saved looks is visible in the desktop sidebar and reachable through Stylist, Today and More on mobile. Below 960 CSS pixels, the navigation uses a four-entry bottom bar with safe-area spacing. Today remains reachable through the wordmark and More. Device and browser verification remain deferred. [Trip screens](browser-trips.md)
 
 The design preserves the original warm paper/charcoal/green palette, local Georgia/Segoe UI font pairing, and arched brand detail. It adds real product-image space, restrained borders, and consistent forms without external fonts, stock photos, analytics, or new UI dependencies.
 

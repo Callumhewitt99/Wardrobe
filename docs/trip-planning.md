@@ -1,6 +1,6 @@
 # WP-07 trip planning and packing
 
-WP-07 provides the authenticated trip backend. Create a trip with a title, typed destination and inclusive calendar dates. Each trip has one to fourteen dates. Date handling uses DateOnly throughout, including across time zone and daylight saving changes. An optional time zone is stored as a supported host ID.
+WP-07 was accepted and committed as 667bee7. Create a trip with a title, typed destination and inclusive calendar dates. Each trip has one to fourteen dates. Date handling uses DateOnly throughout, including across time zone and daylight saving changes. An optional time zone is stored as a supported host ID. [Browser trips workflow](browser-trips.md)
 
 ## Dates, activities and weather
 
@@ -10,7 +10,7 @@ Weather is manual. Optional lowC and highC must be between -60 and 60 and ordere
 
 Range edits retain the IDs, activities and outfits of overlapping dates. New dates begin empty. Removing a date with saved outfits returns a conflict and the affected dates until the owner explicitly confirms. Confirmed removal prunes generated checklist rows that no retained outfit uses. Manual entries and packed flags for retained garments survive. Changing the dates or planning inputs marks the saved plan for regeneration and leaves the retained selections visible.
 
-Every trip, plan and checklist mutation after creation uses expectedVersion. A stale 409 returns the current version if available. Reload before resubmitting. The browser confirmation and editing screens are WP-08.
+Every trip, plan and checklist mutation after creation uses expectedVersion. A stale 409 returns the current version if available. Reload before resubmitting. WP-08 uses this contract for the browser editing and confirmation flows.
 
 ## Complete plans and reuse
 
@@ -32,4 +32,4 @@ The trip, day, outfit and packing mappings were already present. Planning prefer
 
 ## Verification remaining
 
-The owner excluded builds and tests. Compile, generated OpenAPI, SQLite rollback and version behavior, a multi-day runtime plan and browser acceptance remain unverified. No provider or fixture ran. WP-08 supplies the trip browser workflow. [Implementation status](IMPLEMENTATION_STATUS.md)
+The owner excluded builds and tests. Compile, generated OpenAPI, SQLite rollback and version behavior, a multi-day runtime plan and browser acceptance remain unverified. No provider or fixture ran. WP-08 supplies the trip browser source. [Implementation status](IMPLEMENTATION_STATUS.md)

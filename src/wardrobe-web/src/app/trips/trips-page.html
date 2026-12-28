@@ -1,0 +1,77 @@
+<header class="page-heading">
+  <div>
+    <h1>Trips</h1>
+    <p class="introduction">Plan what to wear each day and keep one packing list.</p>
+  </div>
+  <a class="button" routerLink="/trips/new">New trip ＋</a>
+</header>
+<div class="result-summary" role="status">
+  @if (loading()) {
+    Loading trips…
+  } @else if (result(); as page) {
+    @if (!error()) {
+      {{ page.totalCount }} {{ page.totalCount === 1 ? 'trip' : 'trips' }}
+    }
+  }
+</div>
+@if (error()) {
+  <div class="notice error" role="alert">
+    <p>{{ error() }}</p>
+    <button class="quiet" type="button" (click)="retry()">Try again</button>
+  </div>
+}
+@if (result(); as page) {
+  @if (page.items.length) {
+    <div class="trip-list">
+      @for (trip of page.items; track trip.id) {
+        <article class="trip-list-card">
+          <p class="trip-duration">
+            {{ calendarDays(trip.startDate, trip.endDate) }}
+            {{ trip.startDate === trip.endDate ? 'day' : 'days' }}
+          </p>
+          <h2>
+            <a [routerLink]="['/trips', trip.id]"
+              >{{ trip.title }} <span aria-hidden="true">↗</span></a
+            >
+          </h2>
+          <p class="trip-destination">{{ trip.destination }}</p>
+          <p class="trip-dates">
+            <time [attr.datetime]="trip.startDate">{{ longDate(trip.startDate) }}</time>
+            @if (trip.endDate !== trip.startDate) {
+              – <time [attr.datetime]="trip.endDate">{{ longDate(trip.endDate) }}</time>
+            }
+          </p>
+        </article>
+      }
+    </div>
+    @if (page.totalCount > page.pageSize || page.page > 1) {
+      <nav class="pagination" aria-label="Trip pages">
+        <button
+          class="quiet"
+          type="button"
+          [disabled]="loading() || page.page <= 1"
+          (click)="load(page.page - 1)"
+        >
+          ← Previous
+        </button>
+        <span>Page {{ page.page }}</span>
+        <button
+          class="quiet"
+          type="button"
+          [disabled]="
+            loading() || page.page * page.pageSize >= page.totalCount || page.page >= 1000000
+          "
+          (click)="load(page.page + 1)"
+        >
+          Next →
+        </button>
+      </nav>
+    }
+  } @else if (!loading()) {
+    <section class="empty-state">
+      <h2>No trips yet</h2>
+      <p>Choose dates for your first trip, then plan outfits from your wardrobe.</p>
+      <a class="button" routerLink="/trips/new">Create a trip →</a>
+    </section>
+  }
+}

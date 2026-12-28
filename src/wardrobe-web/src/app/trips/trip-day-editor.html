@@ -1,0 +1,121 @@
+<form
+  class="simple-panel trip-day-editor"
+  (submit)="submit($event)"
+  (input)="edit()"
+  (change)="edit()"
+  [attr.aria-busy]="busy()"
+>
+  <fieldset [disabled]="busy()">
+    <legend>Daytime activity</legend>
+    <div class="form-grid">
+      <div class="field">
+        <label for="day-activity">Plans or notes</label
+        ><textarea
+          id="day-activity"
+          name="activity"
+          maxlength="2000"
+          rows="3"
+          [value]="day().activityNotes ?? ''"
+        ></textarea>
+      </div>
+      <div class="field">
+        <label for="day-dress">Dress code</label
+        ><select id="day-dress" name="dressCode">
+          <option value="" [selected]="!day().dressCode || day().dressCode === 'Unknown'">
+            Any dress code
+          </option>
+          @for (value of dressCodes; track value) {
+            <option [value]="value" [selected]="day().dressCode === value">
+              {{ label(value) }}
+            </option>
+          }
+        </select>
+      </div>
+    </div>
+  </fieldset>
+  <fieldset [disabled]="busy()">
+    <legend>Evening activity <span class="muted">(optional)</span></legend>
+    <p class="field-help">Add an evening activity to request a second outfit for this date.</p>
+    <div class="form-grid">
+      <div class="field">
+        <label for="evening-activity">Evening plans</label
+        ><textarea
+          id="evening-activity"
+          name="evening"
+          maxlength="2000"
+          rows="3"
+          [value]="day().eveningActivityNotes ?? ''"
+        ></textarea>
+      </div>
+      <div class="field">
+        <label for="evening-dress">Evening dress code</label
+        ><select id="evening-dress" name="eveningDressCode">
+          <option
+            value=""
+            [selected]="!day().eveningDressCode || day().eveningDressCode === 'Unknown'"
+          >
+            Use the daytime dress code
+          </option>
+          @for (value of dressCodes; track value) {
+            <option [value]="value" [selected]="day().eveningDressCode === value">
+              {{ label(value) }}
+            </option>
+          }
+        </select>
+      </div>
+    </div>
+  </fieldset>
+  <fieldset [disabled]="busy()">
+    <legend>Manual weather <span class="muted">(optional)</span></legend>
+    <div class="trip-weather-fields">
+      <div class="field">
+        <label for="weather-low">Low (°C)</label
+        ><input
+          id="weather-low"
+          name="low"
+          type="number"
+          inputmode="decimal"
+          min="-60"
+          max="60"
+          step="any"
+          [value]="day().weather?.lowC ?? ''"
+        />
+      </div>
+      <div class="field">
+        <label for="weather-high">High (°C)</label
+        ><input
+          id="weather-high"
+          name="high"
+          type="number"
+          inputmode="decimal"
+          min="-60"
+          max="60"
+          step="any"
+          [value]="day().weather?.highC ?? ''"
+        />
+      </div>
+      <div class="field">
+        <label for="weather-precipitation">Precipitation</label
+        ><select id="weather-precipitation" name="precipitation">
+          @for (value of conditions; track value) {
+            <option
+              [value]="value"
+              [selected]="(day().weather?.precipitation ?? 'Unknown') === value"
+            >
+              {{ value === 'Mixed' ? 'Mixed rain and snow' : value }}
+            </option>
+          }
+        </select>
+      </div>
+    </div>
+  </fieldset>
+  @if (error()) {
+    <p class="notice error" role="alert">{{ error() }}</p>
+  }
+  <div class="actions">
+    <button type="submit" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save day' }}</button>
+    <button class="quiet" type="button" [disabled]="busy()" (click)="cancelled.emit()">
+      Close editor
+    </button>
+  </div>
+</form>

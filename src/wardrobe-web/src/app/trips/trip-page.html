@@ -1,0 +1,348 @@
+<a class="back-link" routerLink="/trips">← Trips</a>
+@if (!trip()) {
+  <h1 class="sr-only">Trip</h1>
+}
+@if (loading()) {
+  <p class="loading-state" role="status">Loading trip…</p>
+}
+@if (loadError()) {
+  <div class="notice error" role="alert">
+    <p>{{ loadError() }}</p>
+    <button class="quiet" type="button" (click)="reload()">Try again</button>
+  </div>
+}
+@if (trip(); as trip) {
+  <header class="page-heading trip-heading">
+    <div>
+      <p class="trip-destination">{{ trip.destination }}</p>
+      <h1>{{ trip.title }}</h1>
+      <p class="trip-dates">
+        <time [attr.datetime]="trip.startDate">{{ longDate(trip.startDate) }}</time>
+        @if (trip.endDate !== trip.startDate) {
+          – <time [attr.datetime]="trip.endDate">{{ longDate(trip.endDate) }}</time>
+        }
+        @if (trip.timeZoneId) {
+          · {{ trip.timeZoneId }}
+        }
+      </p>
+    </div>
+    <div class="trip-plan-actions">
+      <button
+        id="generate-trip"
+        type="button"
+        [disabled]="blocked() || dirty()"
+        (click)="generate()"
+      >
+        {{ trip.plan ? 'Regenerate outfits' : 'Generate outfits' }}
+      </button>
+      @if (action() === 'generation') {
+        <button class="quiet" type="button" (click)="cancelGeneration()">Stop waiting</button>
+      }
+    </div>
+  </header>
+  @if (action() === 'generation') {
+    <div class="notice" role="status">
+      <p>
+        Planning outfits for {{ trip.days.length }} {{ trip.days.length === 1 ? 'day' : 'days' }}…
+      </p>
+      <progress aria-label="Generating trip outfits"></progress>
+    </div>
+  }
+  @if (dirty()) {
+    <p class="draft-note" role="status">Save or discard your edits before generating outfits.</p>
+  }
+  @if (notice()) {
+    <p class="operation-message" role="status">{{ notice() }}</p>
+  }
+  @if (issue(); as problem) {
+    <div class="notice error" id="trip-action-error" tabindex="-1" role="alert">
+      <p>{{ problem.message }}</p>
+      @if (problem.dates.length) {
+        <ul aria-label="Affected dates">
+          @for (date of problem.dates; track date) {
+            <li>{{ longDate(date) }}</li>
+          }
+        </ul>
+      }
+      @if (problem.code === 'trip_outfit_infeasible' || problem.code === 'trip_inventory_changed') {
+        <a class="text-link" routerLink="/wardrobe">Review wardrobe →</a>
+      }
+      @if (problem.code === 'trip_reuse_disabled_infeasible') {
+        <button class="quiet small" type="button" (click)="choosePanel('details')">
+          Review reuse preference
+        </button>
+      }
+    </div>
+  }
+  @if (needsRefresh()) {
+    <div class="notice">
+      @if (!issue() && !notice()) {
+        <p>Reload the trip before making another change.</p>
+      }
+      <button
+        id="reload-trip"
+        class="quiet"
+        type="button"
+        [disabled]="loading() || !!action()"
+        (click)="reload()"
+      >
+        {{ dirty() ? 'Discard edits and reload trip' : 'Reload saved trip' }}
+      </button>
+    </div>
+  }
+  @if (trip.warnings.length) {
+    <ul class="notice outfit-warnings" aria-label="Trip warnings">
+      @for (warning of trip.warnings; track $index) {
+        <li>{{ warning }}</li>
+      }
+    </ul>
+  }
+  <div class="trip-section-switch" role="group" aria-label="Trip sections">
+    <button
+      class="quiet"
+      type="button"
+      [attr.aria-pressed]="panel() === 'itinerary'"
+      [disabled]="!!action() || loading()"
+      (click)="choosePanel('itinerary')"
+    >
+      Itinerary
+    </button>
+    <button
+      class="quiet"
+      type="button"
+      [attr.aria-pressed]="panel() === 'packing'"
+      [disabled]="!!action() || loading()"
+      (click)="choosePanel('packing')"
+    >
+      Packing
+    </button>
+    <button
+      class="quiet"
+      type="button"
+      [attr.aria-pressed]="panel() === 'details'"
+      [disabled]="!!action() || loading()"
+      (click)="choosePanel('details')"
+    >
+      Trip details
+    </button>
+  </div>
+  @switch (panel()) {
+    @case ('itinerary') {
+      <section aria-labelledby="itinerary-heading">
+        <div class="section-heading">
+          <div>
+            <h2 id="itinerary-heading">Itinerary</h2>
+            @if (trip.plan; as plan) {
+              <p class="field-help">
+                @if (plan.providerSource; as source) {
+                  {{ plan.providerOutfits }} {{ sourceLabel[source].toLowerCase() }}
+                  {{ plan.providerOutfits === 1 ? 'outfit' : 'outfits' }}
+                  @if (plan.localOutfits) {
+                    · {{ plan.localOutfits }} rule-based
+                  }
+                } @else {
+                  Rule-based plan
+                }
+                · Generated {{ plan.generatedUtc | date: 'medium' }}
+              </p>
+            }
+          </div>
+          <button
+            class="quiet small"
+            type="button"
+            [disabled]="!!action() || loading()"
+            (click)="choosePanel('packing')"
+          >
+            Open packing checklist →
+          </button>
+        </div>
+        @if (trip.plan; as plan) {
+          @if (plan.warnings.length) {
+            <ul class="notice outfit-warnings" aria-label="Planning warnings">
+              @for (warning of plan.warnings; track $index) {
+                <li>{{ warning }}</li>
+              }
+            </ul>
+          }
+        }
+        <div class="trip-day-switcher" role="group" aria-label="Choose a trip day">
+          @for (entry of trip.days; track entry.id) {
+            <button
+              class="quiet trip-date-button"
+              type="button"
+              [attr.aria-pressed]="date() === entry.date"
+              [attr.aria-label]="longDate(entry.date)"
+              [disabled]="!!action() || loading()"
+              (click)="chooseDay(entry.date)"
+            >
+              <span>{{ weekdayDate(entry.date) }}</span><time [attr.datetime]="entry.date">{{
+                shortDate(entry.date)
+              }}</time>
+            </button>
+          }
+        </div>
+        @if (day(); as day) {
+          <section class="trip-day-content" aria-labelledby="trip-day-heading">
+            <div class="section-heading">
+              <h3 id="trip-day-heading">{{ longDate(day.date) }}</h3>
+              @if (!dayEditorOpen()) {
+                <button
+                  id="edit-trip-day"
+                  class="quiet small"
+                  type="button"
+                  [disabled]="blocked()"
+                  (click)="editDay()"
+                >
+                  Edit activities & weather
+                </button>
+              }
+            </div>
+            @if (dayEditorOpen()) {
+              <app-trip-day-editor
+                [day]="day"
+                [busy]="blocked()"
+                (edited)="markEdited()"
+                (submitted)="saveDay($event)"
+                (cancelled)="closeDay()"
+              />
+            } @else {
+              <dl class="trip-day-facts">
+                <div>
+                  <dt>Daytime</dt>
+                  <dd>
+                    {{ day.activityNotes || 'No activity added' }}
+                    @if (day.dressCode && day.dressCode !== 'Unknown') {
+                      <small>{{ label(day.dressCode) }}</small>
+                    }
+                  </dd>
+                </div>
+                @if (day.eveningActivityNotes) {
+                  <div>
+                    <dt>Evening</dt>
+                    <dd>
+                      {{ day.eveningActivityNotes }}
+                      @if (day.eveningDressCode && day.eveningDressCode !== 'Unknown') {
+                        <small>{{ label(day.eveningDressCode) }}</small>
+                      }
+                    </dd>
+                  </div>
+                }
+                @if (day.weather; as weather) {
+                  <div>
+                    <dt>Manual weather</dt>
+                    <dd>
+                      @if (weather.lowC !== null) {
+                        <span>Low {{ weather.lowC }} °C</span>
+                      }
+                      @if (weather.highC !== null) {
+                        <span>High {{ weather.highC }} °C</span>
+                      }
+                      @if (weather.precipitation !== 'Unknown') {
+                        <span>{{
+                          weather.precipitation === 'None'
+                            ? 'No precipitation'
+                            : weather.precipitation
+                        }}</span>
+                      }
+                    </dd>
+                  </div>
+                }
+              </dl>
+            }
+            @for (outfit of day.outfits; track outfit.id) {
+              <article class="simple-panel trip-outfit">
+                <h4>{{ outfit.label }} outfit</h4>
+                <p class="look-explanation">{{ outfit.explanation }}</p>
+                <app-outfit-board [items]="outfit.items" />
+              </article>
+            } @empty {
+              <div class="empty-state trip-empty-day">
+                <h4>No outfit planned for this day</h4>
+                <p>Generate outfits when the itinerary is ready.</p>
+              </div>
+            }
+          </section>
+        }
+      </section>
+    }
+    @case ('packing') {
+      <app-trip-packing
+        [entries]="trip.packing"
+        [draft]="packingDraft()"
+        [busy]="blocked()"
+        [planning]="action() === 'generation'"
+        (started)="openPacking($event)"
+        (submitted)="savePacking($event)"
+        (edited)="markEdited()"
+        (cancelled)="closePacking()"
+        (toggled)="togglePacked($event)"
+        (removed)="removePacking($event)"
+      />
+    }
+    @case ('details') {
+      <section class="simple-panel trip-details-panel" aria-labelledby="trip-details-heading">
+        <h2 id="trip-details-heading">Trip details</h2>
+        @for (revision of [basicsRevision()]; track revision) {
+          <app-trip-basics-form
+            [initial]="trip"
+            [busy]="blocked()"
+            (submitted)="saveDetails($event)"
+            (edited)="markEdited()"
+          />
+        }
+        @if (dateConfirmation(); as confirmation) {
+          <section class="notice" aria-labelledby="confirm-trip-dates" role="alert">
+            <h3 id="confirm-trip-dates" tabindex="-1">Remove these planned dates?</h3>
+            <ul>
+              @for (date of confirmation.dates; track date) {
+                <li>{{ longDate(date) }}</li>
+              }
+            </ul>
+            <p>
+              Their outfits and any pieces used only on those dates will leave the packing list.
+              Manual extras and retained packed flags stay.
+            </p>
+            <div class="actions">
+              <button type="button" [disabled]="blocked()" (click)="confirmDates()">
+                Confirm date change
+              </button>
+              <button
+                class="quiet"
+                type="button"
+                [disabled]="blocked()"
+                (click)="dateConfirmation.set(null)"
+              >
+                Keep editing
+              </button>
+            </div>
+          </section>
+        }
+        @if (dirty() && !needsRefresh()) {
+          <button
+            class="quiet small"
+            type="button"
+            [disabled]="!!action() || loading()"
+            (click)="reload()"
+          >
+            Discard changes and reload
+          </button>
+        }
+      </section>
+      <section class="outfit-remove" aria-labelledby="remove-trip-heading">
+        <h2 id="remove-trip-heading">Remove trip</h2>
+        <p class="field-help">
+          This removes the itinerary and checklist. Your wardrobe and saved looks stay in your
+          collection.
+        </p>
+        <button
+          class="quiet"
+          type="button"
+          [disabled]="blocked() || dirty()"
+          (click)="removeTrip()"
+        >
+          {{ action() === 'remove' ? 'Removing…' : 'Remove trip' }}
+        </button>
+      </section>
+    }
+  }
+}

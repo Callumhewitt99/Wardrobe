@@ -54,6 +54,27 @@ export const routes: Routes = [
     title: 'Threadkeep · Saved look',
   },
   {
+    path: 'trips',
+    pathMatch: 'full',
+    canActivate: [ownerGuard],
+    loadComponent: () => import('./trips/trips-page').then((module) => module.TripsPage),
+    title: 'Threadkeep · Trips',
+  },
+  {
+    path: 'trips/new',
+    canActivate: [ownerGuard],
+    canDeactivate: [unsavedGuard],
+    loadComponent: () => import('./trips/trip-create-page').then((module) => module.TripCreatePage),
+    title: 'Threadkeep · New trip',
+  },
+  {
+    path: 'trips/:id',
+    canActivate: [ownerGuard],
+    canDeactivate: [unsavedGuard],
+    loadComponent: () => import('./trips/trip-page').then((module) => module.TripPage),
+    title: 'Threadkeep · Trip',
+  },
+  {
     path: 'more',
     canActivate: [ownerGuard],
     loadComponent: () => import('./home/more').then((module) => module.More),
