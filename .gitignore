@@ -19,6 +19,12 @@
 data/
 backups/
 uploads/
+# Generated private media/key layouts, including custom DATA_ROOT folders
+**/objects/
+**/staging/
+**/keys/key-*.xml
+**/.threadkeep-data
+**/.owner-setup.lock
 *.db
 *.db-*
 *.sqlite

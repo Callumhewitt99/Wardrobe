@@ -5,5 +5,7 @@
     <ItemGroup>
         <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.16" />
         <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="10.0.16" />
+        <PackageReference Include="SkiaSharp" Version="4.159.0" />
+        <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
     </ItemGroup>
 </Project>

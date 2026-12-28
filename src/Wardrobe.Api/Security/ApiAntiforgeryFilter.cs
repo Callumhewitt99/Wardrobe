@@ -16,6 +16,9 @@ public sealed class ApiAntiforgeryFilter(IAntiforgery antiforgery) : IAsyncAutho
             return;
         try
         {
+            if (context.HttpContext.Request.HasFormContentType &&
+                !context.HttpContext.Request.Headers.ContainsKey(CsrfTokens.Header))
+                throw new AntiforgeryValidationException("A CSRF header is required for multipart requests.");
             await antiforgery.ValidateRequestAsync(context.HttpContext);
         }
         catch (AntiforgeryValidationException)

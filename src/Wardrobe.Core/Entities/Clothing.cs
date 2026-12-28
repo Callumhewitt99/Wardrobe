@@ -53,6 +53,7 @@ public sealed class ProcessingJob : IOwnedEntity
     public int MaxAttempts { get; set; } = 3;
     public DateTime NextAttemptUtc { get; set; }
     public DateTime? LeaseUntilUtc { get; set; }
+    public Guid? LeaseToken { get; set; }
     public string? ErrorCode { get; set; }
     public string? SafeErrorMessage { get; set; }
     public DateTime CreatedUtc { get; set; }

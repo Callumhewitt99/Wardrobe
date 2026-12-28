@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Wardrobe.Application.Contracts;
 using Wardrobe.Application.Security;
+using Wardrobe.Application.Wardrobe;
 
 namespace Wardrobe.Api.Errors;
 
@@ -9,6 +10,12 @@ public sealed class SafeExceptionHandler(ILogger<SafeExceptionHandler> logger) :
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken cancellationToken)
     {
+        if (exception is WardrobeRequestException wardrobe)
+        {
+            if (wardrobe.Code == "upload_in_progress") context.Response.Headers.RetryAfter = "2";
+            await ApiProblems.WriteAsync(context, ApiProblems.Create(context, wardrobe.StatusCode, wardrobe.Code, wardrobe.Message));
+            return true;
+        }
         if (exception is BadHttpRequestException { StatusCode: >= 400 and < 500 } badRequest)
         {
             await ApiProblems.WriteAsync(context, badRequest.StatusCode);

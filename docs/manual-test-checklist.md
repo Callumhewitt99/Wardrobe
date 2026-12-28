@@ -36,3 +36,17 @@ T01/T16/T22 have WP-01 authentication/ownership/concurrency groundwork; inventor
 - [ ] Application restart retains private key/session state; no automatic database schema creation or upgrade occurs at API startup.
 
 Tests, fixtures, migrations, and an integration harness remain excluded at the owner's request. These references do not authorize running them in this session.
+
+## WP-02 owner review reference — not executed
+
+- [ ] Current schema definitions are applied through an explicit data-preserving process; no old data is discarded and no automatic upgrade is assumed.
+- [ ] Owner-run build generates the current upload/catalog/image contract; the native codec loads on the actual host.
+- [ ] Valid still JPEG/PNG/WebP yields one Draft item, a sanitized Original and queued thumbnail; orientation, colour, metadata stripping, size/depth/frame rejection, and HEIC guidance behave as documented.
+- [ ] Same key/content/name returns the same item; changed content/name conflicts; concurrent attempts and process interruption do not create a second garment.
+- [ ] Thumbnail job survives restart, respects retries/fencing, and has one current derivative; native timeout limitations are understood.
+- [ ] Failed derivatives leave the Original/manual metadata available; background removal is clearly unavailable and creates no fake Processed image.
+- [ ] Search/filters/pagination/archive/restore and explicit metadata null clearing/version conflicts behave as documented.
+- [ ] Image/status/metadata reads cannot access another owner or private filesystem path, and have safe cache/error headers.
+- [ ] Cleanup respects generated-name/grace/reference checks and never removes a referenced image.
+
+No checks above were run by this session. See uploads-and-jobs.md and implementation status for exact constraints and known integration gaps.

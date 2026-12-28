@@ -36,7 +36,7 @@ public sealed partial class PrivateDataDirectory(string root)
             throw new InvalidOperationException("Use an empty, dedicated DATA_ROOT directory for first-time initialization.");
         if (File.Exists(marker) && (new FileInfo(marker).Length > 100 || File.ReadAllText(marker) != "Threadkeep private data v1\n"))
             throw new InvalidOperationException("The private data directory marker is not recognized.");
-        foreach (var directory in new[] { Root, KeysPath, Path.Combine(Root, "objects") })
+        foreach (var directory in new[] { Root, KeysPath, Path.Combine(Root, "objects"), Path.Combine(Root, "staging") })
         {
             RejectLinks(directory);
             if (OperatingSystem.IsWindows()) Directory.CreateDirectory(directory);
@@ -61,6 +61,22 @@ public sealed partial class PrivateDataDirectory(string root)
         var path = Path.Combine(Root, storageKey.Replace('/', Path.DirectorySeparatorChar));
         RejectLinks(path);
         return path;
+    }
+
+    public string NewStagingPath()
+    {
+        var path = Path.Combine(Root, "staging", Guid.NewGuid().ToString("N") + ".tmp");
+        RejectLinks(path);
+        return path;
+    }
+
+    public void ValidateManagedPath(string path)
+    {
+        var relative = Path.GetRelativePath(Root, Path.GetFullPath(path));
+        if (Path.IsPathRooted(relative) || relative is "." or ".." ||
+            relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal))
+            throw new InvalidOperationException("Private paths must stay underneath DATA_ROOT.");
+        RejectLinks(path);
     }
 
     public void RestrictFile(string path)

@@ -6,20 +6,27 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Wardrobe.Api.Commands;
 using Wardrobe.Api.Configuration;
 using Wardrobe.Api.Errors;
+using Wardrobe.Api.Jobs;
 using Wardrobe.Api.Security;
+using Wardrobe.Application.Images;
 using Wardrobe.Application.Providers;
 using Wardrobe.Application.Security;
+using Wardrobe.Application.Wardrobe;
 using Wardrobe.Core.Entities;
+using Wardrobe.Infrastructure.Images;
+using Wardrobe.Infrastructure.Jobs;
 using Wardrobe.Infrastructure.Persistence;
 using Wardrobe.Infrastructure.Providers;
 using Wardrobe.Infrastructure.Security;
 using Wardrobe.Infrastructure.Storage;
+using Wardrobe.Infrastructure.Wardrobe;
 
 var ownerCommand = args.Length > 0 && args[0] == "owner";
 if (ownerCommand && (args.Length != 2 || args[1] is not ("setup" or "reset-password")))
@@ -34,6 +41,8 @@ var options = WardrobeOptions.Read(builder.Configuration, builder.Environment);
 var listeners = LoopbackBinding.Read(builder.Configuration);
 var storage = new PrivateDataDirectory(options.DataRoot);
 var documentGeneration = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
+var mediaOptions = new WardrobeMediaOptions(options.MaxUploadMiB * 1024L * 1024L,
+    options.MaxImageMegapixels * 1_000_000L, options.JobMaxAttempts);
 
 builder.WebHost.ConfigureKestrel(server =>
 {
@@ -49,6 +58,27 @@ builder.WebHost.ConfigureKestrel(server =>
 builder.Services.AddSingleton(options);
 builder.Services.AddSingleton(options.Authentication);
 builder.Services.AddSingleton(storage);
+builder.Services.AddSingleton(mediaOptions);
+builder.Services.AddSingleton<PrivateAssetStore>();
+builder.Services.AddSingleton<IImageProcessor, LocalImageProcessor>();
+builder.Services.AddSingleton<IBackgroundRemovalProcessor, UnavailableBackgroundRemoval>();
+builder.Services.AddScoped<IClothingCatalog, ClothingCatalog>();
+builder.Services.AddScoped<IClothingUpload, ClothingUpload>();
+builder.Services.AddScoped<ClothingJobRunner>();
+if (!ownerCommand && !documentGeneration) builder.Services.AddHostedService<ClothingProcessingWorker>();
+builder.Services.Configure<FormOptions>(form =>
+{
+    // Accepted raw files stay in a bounded RAM buffer, never ASPNETCORE_TEMP.
+    // The global body limit also applies to chunked requests and all combined parts.
+    var bodyLimit = mediaOptions.MaxUploadBytes + 64 * 1024;
+    form.BufferBody = false;
+    form.MemoryBufferThreshold = checked((int)bodyLimit);
+    form.MultipartBodyLengthLimit = bodyLimit;
+    form.MultipartBoundaryLengthLimit = 128;
+    form.MultipartHeadersLengthLimit = 4096;
+    form.ValueCountLimit = 8;
+    form.ValueLengthLimit = 2048;
+});
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IProviderModeCatalog>(new LocalProviderModeCatalog(options.Providers));
 builder.Services.AddHttpContextAccessor();
@@ -115,6 +145,12 @@ builder.Services.AddAntiforgery(antiforgery =>
 builder.Services.Configure<MvcOptions>(mvc => mvc.Filters.AddService<ApiAntiforgeryFilter>(1000));
 builder.Services.AddRateLimiter(limiter =>
 {
+    limiter.AddConcurrencyLimiter("owner-upload", limit =>
+    {
+        limit.PermitLimit = 2;
+        limit.QueueLimit = 0;
+        limit.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+    });
     limiter.AddFixedWindowLimiter("owner-login", limit =>
     {
         limit.PermitLimit = options.Authentication.LoginAttempts;
@@ -148,6 +184,7 @@ app.UseRouting();
 app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
+app.UseAntiforgery();
 app.MapControllers();
 if (app.Environment.IsDevelopment())
     app.MapOpenApi("/openapi/{documentName}.json").AllowAnonymous();

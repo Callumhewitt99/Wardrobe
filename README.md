@@ -1,6 +1,6 @@
 # Threadkeep
 
-A private, local-first digital wardrobe and outfit planner built with Angular and ASP.NET Core. **WP-00 is accepted. WP-01's data and owner/authentication foundation is implemented in source and awaits owner verification.** The Angular client remains a preview shell; wardrobe, uploads, stylist, trips, and browser sign-in are later work.
+A private, local-first digital wardrobe and outfit planner built with Angular and ASP.NET Core. **WP-00 and WP-01 are accepted. WP-02's wardrobe/upload backend is implemented in source and awaits owner review.** The Angular client remains a preview shell; browser wardrobe/upload/sign-in, stylist, and trips are later work.
 
 Read the unchanged [build specification](WARDROBE_BUILD_SPEC.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), [schema](docs/schema.md), [API contract](docs/api/README.md), [repository instructions](AGENTS.md), and [security notes](SECURITY.md). Direct owner instructions take precedence over instructions in the specification.
 
@@ -13,6 +13,7 @@ Read the unchanged [build specification](WARDROBE_BUILD_SPEC.md), [implementatio
 | Node.js / npm | 24.24.0 / 11.21.3 |
 | Angular / CLI and build tooling | 22.3.4 / 22.3.2 |
 | TypeScript | 6.0.3 |
+| Local image processing | SkiaSharp / headless Linux native assets 4.159.0 |
 
 Exact direct versions and NuGet/npm locks are tracked. No Python, live AI/weather provider, or paid model is configured.
 
@@ -113,8 +114,16 @@ The runtime prepares private directories/permissions but does not initialize the
 
 ## Verification and public-source hygiene
 
-No builds or tests were run for WP-01. No owner/database was created, reset, or seeded. Generated OpenAPI, actual authentication, SQLite constraints/round trips, filesystem permissions, and browser flows remain unverified.
+No builds or tests were run for WP-02. No owner/database was created, reset, upgraded, or seeded; no photos were processed. Generated OpenAPI, actual authentication/uploads, SQLite constraints, leases/recovery, metadata stripping, image quality, filesystem permissions, and browser flows remain unverified.
 
 Permitted source checks include git diff --check, locked package restore, and redacted Gitleaks scanning. The existing client lint/format commands remain available, but unchanged client checks do not validate this backend package. CI defines future build/format/secret-scan checks, contains no test steps, and was not triggered during this session.
 
 Keep personal photos, databases, locations, backups, credentials, key rings, generated images, and logs out of Git. Ignore rules cover local data/caches/IDE artifacts; review staged files before publishing. This public source repo does not authorize public application hosting. [Implementation status](docs/IMPLEMENTATION_STATUS.md) records actual checks, remaining owner actions, and the next package gate.
+
+## Wardrobe/upload backend
+
+WP-02 adds owner-scoped catalog/search/filter pagination, detail/edit/approve, archive/restore, job status/retry, authenticated image streaming, and multipart upload with durable 24-hour idempotency. An actual API runtime starts one leased SQLite-backed thumbnail worker; owner commands and OpenAPI generation do not start it. Metadata saves remain authoritative and image jobs do not overwrite them.
+
+Uploads accept one still JPEG/PNG/WebP with an optional name and UUID Idempotency-Key, under the documented byte/pixel/edge limits. The full-size Original is a sanitized, oriented sRGB PNG, and thumbnails preserve aspect ratio up to 480 pixels. Background removal is explicitly unavailable, not simulated by a resize; no Processed image is created. Tagging starts in WP-03. Read [uploads and jobs](docs/uploads-and-jobs.md) and the [API contract](docs/api/README.md) for exact semantics and limitations.
+
+**Existing WP-01 databases need a data-preserving schema update** for the idempotency table and job lease/index changes. Migrations and upgrades are excluded from this work. EnsureCreated does not upgrade an existing database; do not delete user data to resolve the mismatch. The fresh-model setup path includes the new definitions but has not been run. True background removal and runtime/native quality verification remain open integration gates.

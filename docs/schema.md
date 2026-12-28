@@ -1,4 +1,4 @@
-# WP-01 persistence model
+# Persistence model — WP-02
 
 Status: implemented in source; database initialization and round trips have not been executed. No migrations or tests are added or run, per owner instruction.
 
@@ -10,9 +10,10 @@ EF Core SQLite **10.0.16** stores private data in DATA_ROOT/wardrobe.db. Foreign
 |---|---|
 | Owners | UUID Id; unique SingletonKey constrained to 1; password hash, security stamp, UTC creation time, version, Europe/London and GBP defaults. Preference fields live on this row; there is no separate OwnerPreference table. |
 | OwnerSessions | UUID Id; OwnerId FK; owner security-stamp snapshot; UTC creation/expiry; expiry index. Additional operational table for revocable cookies. |
+| UploadAttempts | UUID Id; unique OwnerId + IdempotencyKey; request hash, optional owned item result, reservation token/lease, expiry and UTC timestamps. |
 | ClothingItems | UUID Id; OwnerId; metadata and controlled values; positive application-managed Version; index on owner/archive/review/availability/category. |
 | ClothingImages | UUID Id; owned item FK; unique ItemId + Kind for the P0 one-primary-original model; private storage key, MIME, dimensions, size, checksum. No image files are created by WP-01. |
-| ProcessingJobs | UUID Id; owned item FK; operation, status, attempts/lease/times/errors; status/next-attempt index; at most three total attempts. No worker is implemented yet. |
+| ProcessingJobs | UUID Id; owned item FK; operation, status, attempts/lease/times/errors; unique item/operation and status/next-attempt indexes; lease token/status concurrency; bounded attempts. A single hosted worker handles image operations. |
 | ClothingSuggestions | UUID Id; owned item FK; schema, JSON suggestion/confidence, source/provider/model, review timestamps. No provider is implemented. |
 | Outfits | UUID Id; OwnerId; version, occasion/weather/explanation/notes/source. |
 | OutfitItems | Composite OutfitId + ClothingItemId; owned parent/item FKs; one non-accessory slot per outfit via a filtered unique index. |
@@ -44,3 +45,5 @@ Writes enforce current ownership, immutable OwnerId, positive/incremented versio
 EnsureCreatedAsync is a fresh-schema bootstrap, not an upgrade mechanism. It does not add tables/columns to an existing schema. No migration, drop, delete/recreate, destructive reset, or implicit upgrade is configured. Future schema changes require a separate data-preserving upgrade decision; do not delete user data as an upgrade workaround.
 
 The owner requested no builds or tests. SQL generation, initialization, referential behavior, date/enum round trips, concurrency, and authentication have not been executed. This document describes intended code behavior rather than verified database behavior.
+
+WP-02 adds UploadAttempts, ProcessingJobs.LeaseToken, and the unique current item/operation index. An existing WP-01 database needs a separate data-preserving schema update before the new pipeline is usable. No migrations or upgrade command were added or run. Fresh-schema setup from the current model includes these definitions, but has not been executed.

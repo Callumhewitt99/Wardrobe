@@ -20,6 +20,7 @@ public sealed class WardrobeDbContext(
     public DbSet<ClothingImage> ClothingImages => Set<ClothingImage>();
     public DbSet<ProcessingJob> ProcessingJobs => Set<ProcessingJob>();
     public DbSet<ClothingSuggestion> ClothingSuggestions => Set<ClothingSuggestion>();
+    public DbSet<UploadAttempt> UploadAttempts => Set<UploadAttempt>();
     public DbSet<Outfit> Outfits => Set<Outfit>();
     public DbSet<OutfitItem> OutfitItems => Set<OutfitItem>();
     public DbSet<WearEvent> WearEvents => Set<WearEvent>();
@@ -81,10 +82,22 @@ public sealed class WardrobeDbContext(
         job.HasOne<ClothingItem>().WithMany().HasForeignKey(row => new { row.ItemId, row.OwnerId })
             .HasPrincipalKey(row => new { row.Id, row.OwnerId }).OnDelete(DeleteBehavior.Cascade);
         job.HasIndex(row => new { row.Status, row.NextAttemptUtc });
+        job.HasIndex(row => new { row.ItemId, row.Operation }).IsUnique();
         job.Property(row => row.ErrorCode).HasMaxLength(100);
         job.Property(row => row.SafeErrorMessage).HasMaxLength(500);
+        job.Property(row => row.LeaseToken).IsConcurrencyToken();
+        job.Property(row => row.Status).IsConcurrencyToken();
         job.ToTable(table => table.HasCheckConstraint("CK_ProcessingJobs_Attempts",
             "\"AttemptCount\" >= 0 AND \"MaxAttempts\" BETWEEN 1 AND 3 AND \"AttemptCount\" <= \"MaxAttempts\""));
+
+        var upload = Owned<UploadAttempt>(model, "UploadAttempts");
+        upload.HasIndex(row => new { row.OwnerId, row.IdempotencyKey }).IsUnique();
+        upload.HasIndex(row => row.ExpiresUtc);
+        upload.Property(row => row.RequestHash).HasMaxLength(64);
+        upload.Property(row => row.LeaseToken).IsConcurrencyToken();
+        upload.HasOne<ClothingItem>().WithMany().HasForeignKey(row => new { row.ItemId, row.OwnerId })
+            .HasPrincipalKey(row => new { row.Id, row.OwnerId }).OnDelete(DeleteBehavior.Restrict);
+        upload.ToTable(table => table.HasCheckConstraint("CK_UploadAttempts_Hash", "length(\"RequestHash\") = 64"));
 
         var suggestion = Owned<ClothingSuggestion>(model, "ClothingSuggestions");
         suggestion.HasOne<ClothingItem>().WithMany().HasForeignKey(row => new { row.ItemId, row.OwnerId })

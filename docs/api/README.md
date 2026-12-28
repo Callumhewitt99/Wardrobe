@@ -1,4 +1,4 @@
-# API contract — WP-01
+# API contract — WP-02
 
 Base path: /api/v1. Controllers provide the source for generated OpenAPI; no handwritten document is presented as generated output.
 
@@ -34,6 +34,35 @@ Login accepts only application/json, at most 2 KiB, with a password of 1–128 c
 - ProblemDetails/ValidationProblemDetails include code, safe detail, traceId and no-store. Status-only and handled exception errors use application/problem+json, including for browser Accept headers.
 - All future application routes require authentication by default; all unsafe controllers validate CSRF. Owner scoping is server-derived, never accepted from the client.
 
-In Development, /openapi/v1.json exposes generated controller metadata. A .NET build emits docs/api/wardrobe-v1.json via Microsoft.Extensions.ApiDescription.Server. The owner has requested no builds, so the WP-01 artifact has not been generated or verified. Review and commit it after the owner's build. Runtime contract generation must not initialize storage, the owner, or SQLite.
+In Development, /openapi/v1.json exposes generated controller metadata. A .NET build emits docs/api/wardrobe-v1.json via Microsoft.Extensions.ApiDescription.Server. The owner has requested no builds, so the WP-02 artifact has not been generated or verified. Review and commit it after the owner's build. Runtime contract generation must not initialize storage, the owner, or SQLite.
 
-No clothes/image/outfit/trip endpoints are implemented yet. Their normative future contracts remain in the unchanged specification.
+## Wardrobe and images
+
+All routes below require the validated owner session. All unsafe calls require X-XSRF-TOKEN. JSON bodies reject unknown fields, including ownerId and internal paths.
+
+| Method | Path | Behavior |
+|---|---|---|
+| GET | /clothes | Search name/brand/subcategory; category, colour, formality, season, availability, reviewState, includeArchived, page/pageSize. |
+| POST | /clothes | Multipart image + optional name and UUID Idempotency-Key; 201 item details with original/jobs, including on a completed identical retry. |
+| GET | /clothes/{id} | Metadata, versions, private image URLs, and safe current job statuses. |
+| PATCH | /clothes/{id} | expectedVersion and supplied editable fields; preserves omitted fields, supports null clearing of nullable fields, marks explicit owner corrections Ready. |
+| POST | /clothes/{id}/approve | expectedVersion and optional corrected fields; explicit Ready confirmation. |
+| POST | /clothes/{id}/archive | expectedVersion; soft archive. |
+| POST | /clothes/{id}/restore | expectedVersion; undo archive. |
+| GET | /clothes/{id}/jobs | Current operation/status, attempt counts, next attempt, and safe errors; no leases/tokens/paths. |
+| POST | /clothes/{id}/jobs/retry | JSON {operation}; 202 for an eligible failed/cancelled operation; one existing job reused. |
+| GET | /images/{id} | Owner-authorized PNG stream, private/no-store and nosniff; no raw filename or storage key. |
+
+Pagination defaults to 24 with a maximum of 100 and API page cap 1,000,000; ordering is CreatedUtc then Id descending. Archived records are excluded by default. Colour matches primary or secondary colour; a specific season also matches AllSeason. Search escapes wildcard characters and uses SQLite LIKE behavior (ASCII case-insensitive; no full Unicode case-folding claim). Queries and the static JSON-season SQL use bound parameters plus the context's owner filter.
+
+Editable metadata: name, category, subcategory, brand, sizeLabel, material, primaryColour, secondaryColour, formality, seasons, warmth, availability, notes, purchasePriceMinor, currencyCode. Required controlled values/name cannot be cleared. Optional strings can be cleared with null; price and currency must be supplied or cleared together. Seasons are deduplicated/normalized. No reviewState, image, job, owner, ID, version counter, or path is accepted as editable metadata.
+
+Every edit/archive/restore uses expectedVersion and returns the current representation. Stale writes return 409/stale_version. Missing or inaccessible owned resources return the same 404. There is no hard-delete endpoint.
+
+Upload defaults: 15 MiB file plus 64 KiB framing, 25 MP, 16,384-pixel edge, still JPEG/PNG/WebP. Animated input, 16-bit PNG, unsupported formats (including HEIC/HEIF), corrupt input, and excessive sizes have safe actionable errors. Original/thumbnail output is normalized PNG. At most two upload requests and one native decoder operation run concurrently.
+
+Idempotency keys are owner-scoped and retained for 24 hours. Different content/name returns 409/idempotency_conflict; an active identical request returns 409/upload_in_progress with Retry-After: 2. Unknown form fields/additional files are rejected. Raw filenames/MIME headers do not determine file paths or decoded formats.
+
+Background removal is explicitly unavailable, including fake mode, and yields no Processed derivative; its retry returns 503. Tagging retry returns 503/tagging_unavailable until WP-03. Thumbnail failures retain the Original and manual metadata workflow. See [upload/job documentation](../uploads-and-jobs.md) for leases, fencing, limits, cleanup, and unverified quality/runtime gates.
+
+Outfit/trip endpoints and the wardrobe browser UI are not implemented. Controller OpenAPI generation remains configured but unexecuted under the no-build instruction; no current generated artifact is claimed.
