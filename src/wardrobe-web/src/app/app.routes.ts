@@ -75,6 +75,13 @@ export const routes: Routes = [
     title: 'Threadkeep · Trip',
   },
   {
+    path: 'settings',
+    canActivate: [ownerGuard],
+    canDeactivate: [unsavedGuard],
+    loadComponent: () => import('./settings/settings-page').then((module) => module.SettingsPage),
+    title: 'Threadkeep · Settings',
+  },
+  {
     path: 'more',
     canActivate: [ownerGuard],
     loadComponent: () => import('./home/more').then((module) => module.More),

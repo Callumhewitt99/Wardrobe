@@ -6,7 +6,7 @@ public static class LoopbackBinding
     public static IReadOnlyList<Uri> Read(IConfiguration configuration)
     {
         if (configuration.GetSection("Kestrel:Endpoints").GetChildren().Any())
-            throw new InvalidOperationException("Use loopback URL configuration only; custom Kestrel endpoints are unavailable in WP-00.");
+            throw new InvalidOperationException("Use the loopback URL configuration. Custom Kestrel endpoints are disabled.");
 
         var configuredUrls = configuration["urls"] ?? "http://127.0.0.1:5080";
         var addresses = configuredUrls.Split(';', StringSplitOptions.TrimEntries);

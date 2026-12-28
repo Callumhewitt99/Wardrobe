@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-28
 Target release: P0
-Active branch: wp-08-trip-frontend, based on accepted WP-07 commit 667bee7
+Active branch: wp-09-local-release, based on accepted WP-08 commit a69b20a
 
 | Package | Status | Owner/branch | Evidence / blocker |
 |---|---|---|---|
@@ -14,12 +14,31 @@ Active branch: wp-08-trip-frontend, based on accepted WP-07 commit 667bee7
 | WP-05 | Accepted and committed | wp-05-stylist-engine | Commit c08fcae. Runtime verification remains deferred. |
 | WP-06 | Accepted and committed | wp-06-stylist-frontend | Commit 1fa74ec. Build and browser verification remain deferred. |
 | WP-07 | Accepted and committed | wp-07-trip-planner | Commit 667bee7. Runtime verification remains deferred. |
-| WP-08 | Accepted by owner | wp-08-trip-frontend | Owner accepted the trip and packing screens. Build and browser verification remain deferred. |
-| WP-09 | Authorized | — | Begin on a new branch after committing WP-08. |
-| WP-10 | Not started | — | Requires accepted P0 release. |
+| WP-08 | Accepted and committed | wp-08-trip-frontend | Owner accepted the trip and packing screens. Commit a69b20a. |
+| WP-09 | Accepted by owner | wp-09-local-release | Owner accepted the package and authorized WP-10. Deferred release checks remain recorded below. |
+| WP-10 | Authorized | — | Begin on a new branch after committing WP-09. |
 | WP-11 | Not started | — | Requires accepted P0 release and separate approval. |
 
-## WP-08 handoff
+## WP-09 handoff
+
+- Committed accepted WP-08 as a69b20a and opened wp-09-local-release. The owner accepted WP-09 and requested its commit and a new WP-10 branch.
+- Added offline backup and restore for SQLite and referenced images. Restores check the manifest, hashes, references and exact schema, use a new private directory, and require a local password reset before startup. Backups clear sessions and password verifiers from the copy and omit key rings and raw staging. The operation lock coordinates current app and owner commands. [Recovery guide](backup-and-restore.md)
+- Added optional same-origin HTTPS serving for the built browser. Kestrel stays on loopback. The owner guide covers protected Windows startup and an optional private HTTPS proxy with phone certificate trust. [Windows and iPhone guide](windows-and-phone.md)
+- Added authenticated Settings under More. Owner profile changes use CSRF and version checks. Provider consent remains in protected host configuration. The browser shows loaded flags, effective modes and sharing disclosures. [Settings API](api/README.md#wp-09-settings) · [ADR 0013](decisions/0013-wp09-local-release.md)
+- Added advisory reporting to CI and documented the synthetic 300-garment workload. The owner excluded builds, tests and test scripts. The automated suite, runnable performance fixture, target PC and iPhone results, and full recovery rehearsal remain outstanding. WR-04 still requires a real background-removal derivative. Existing schema compatibility remains a separate gate. [Release blockers](release-readiness.md#release-blockers)
+
+## WP-09 verification
+
+| Check | Result |
+|---|---|
+| Accepted WP-08 Git and secret hygiene | Whitespace and redacted secret scan passed before a69b20a. The new branch started clean. |
+| Advisory audits | npm reported zero known advisories. NuGet listed no vulnerable packages across four restored projects, including transitives. |
+| Angular lint and Prettier | Both passed. |
+| Source integrity and whitespace | Parsed 86 C# syntax trees, 6 XML files, 18 JSON files and 40 TypeScript files. Resolved relative browser imports and resource paths. The specification SHA-256 remains unchanged. git diff --check passed. |
+| Redacted Gitleaks scan | Exit 0. No leaks found. |
+| Builds, tests, application and backup/recovery execution, migration, cloud calls, Windows hosting and iPhone verification | Deferred. CI was not triggered. |
+
+## Accepted WP-08 handoff
 
 - WP-07 was accepted and committed as 667bee7. The owner accepted WP-08 and requested its commit and a new WP-09 branch.
 - Authenticated /trips, /trips/new and /trips/:id use the existing trip API. The responsive navigation enables Trips on desktop and mobile. Calendar fields stay in YYYY-MM-DD and render without a local time zone shift.

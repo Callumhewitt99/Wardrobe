@@ -15,7 +15,7 @@ Real mode selects the OpenAI Responses adapter. It remains unavailable unless al
 - WARDROBE_VISION_MODEL: an owner-selected model verified against current provider documentation to support image input and strict structured output.
 - WARDROBE_ALLOW_CLOUD_PHOTOS=true, after the owner reviews the disclosure below and accepts possible provider charges.
 
-No model is selected by default, and availability reports configuration readiness, not verified model capability or provider health. Missing consent/credentials/model produces a safe unavailable status, not an application startup failure. Settings are read at process startup; restart to apply changes. There is no HTTP endpoint to expose secrets, choose a provider, or enable consent. The configuration flag records host-owner opt-in; browser settings/consent UX remains WP-09. No flag/key/model was enabled by this implementation.
+No model is selected by default. Availability reports configuration readiness. If consent, credentials or a model are missing, recognition reports an unavailable status while the app continues to run. The authenticated Settings page shows the consent flags and active modes the host loaded. Change consent and credentials through protected host configuration and restart to apply them. [Provider consent](deployment.md#provider-consent)
 
 When enabled, new uploads automatically queue recognition; an explicit Tagging retry also authorizes a new bounded job. Existing disabled jobs do not silently requeue merely because configuration changed.
 

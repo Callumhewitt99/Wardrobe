@@ -2,6 +2,7 @@ using Wardrobe.Application.Providers;
 using Wardrobe.Application.Recognition;
 using Wardrobe.Application.Security;
 using Wardrobe.Application.Styling;
+using Wardrobe.Infrastructure.Storage;
 using Wardrobe.Infrastructure.Styling;
 
 namespace Wardrobe.Api.Configuration;
@@ -10,6 +11,7 @@ namespace Wardrobe.Api.Configuration;
 public sealed record WardrobeOptions
 {
     public required string DataRoot { get; init; }
+    public string? BrowserRoot { get; init; }
     public required bool AllowLan { get; init; }
     public required ProviderModes Providers { get; init; }
     public required int MaxUploadMiB { get; init; }
@@ -28,6 +30,8 @@ public sealed record WardrobeOptions
         var options = new WardrobeOptions
         {
             DataRoot = Path.GetFullPath(Value("WARDROBE_DATA_ROOT", "./data"), environment.ContentRootPath),
+            BrowserRoot = string.IsNullOrWhiteSpace(config["WARDROBE_BROWSER_ROOT"]) ? null :
+                Path.GetFullPath(config["WARDROBE_BROWSER_ROOT"]!, environment.ContentRootPath),
             AllowLan = ReadBoolean("WARDROBE_ALLOW_LAN", false),
             Providers = new ProviderModes(
                 ReadMode("WARDROBE_AI_MODE", AiMode.Disabled),
@@ -64,7 +68,9 @@ public sealed record WardrobeOptions
         };
 
         if (options.AllowLan)
-            throw new InvalidOperationException("LAN hosting is disabled until trusted HTTPS hosting is accepted. Use loopback.");
+            throw new InvalidOperationException("Direct LAN binding is disabled. Use loopback and the documented trusted HTTPS reverse proxy.");
+        if (options.BrowserRoot is string browserRoot && DataBackup.Overlaps(browserRoot, options.DataRoot))
+            throw new InvalidOperationException("The published browser directory and DATA_ROOT must be separate.");
 
         if (!environment.IsDevelopment() && !environment.IsEnvironment("Testing") &&
             (options.Providers.Ai == AiMode.Fake || options.Providers.Background == BackgroundMode.Fake ||

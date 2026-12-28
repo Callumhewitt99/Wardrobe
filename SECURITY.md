@@ -1,6 +1,6 @@
 # Security
 
-Threadkeep is an unfinished local application. WP-01 provides owner/authentication code, WP-02 adds private uploads/durable jobs, WP-03 adds opt-in recognition/review, and WP-04 adds browser workflows; runtime/security acceptance has not been performed. Do not expose the app publicly or treat it as a production-ready store for personal photos.
+Threadkeep is a local application with release verification pending. Keep it private while verifying owner authentication, image access, recovery and device hosting. [Release readiness](docs/release-readiness.md)
 
 A public source repository is separate from a publicly accessible application. Keep credentials, photos, databases, locations, logs, backups, Data Protection keys, and generated personal imagery out of Git. Ignore rules and secret scans are conveniences, not proof that data is safe to publish. Review staged changes.
 
@@ -21,3 +21,11 @@ The owner-run HTTPS development proxy verifies API certificates. Plain HTTP cann
 Cloud styling requires separate text consent. It sends bounded wardrobe names and controlled attributes with the occasion and manual conditions. Restrict personal details in that text when cloud styling is enabled. The server verifies candidate IDs, slots and locks before displaying a proposed combination. Images, private paths, notes and wear history remain local. Photo recognition and styling share the durable hourly invocation budget. [Stylist data handling](docs/stylist-and-outfits.md)
 
 Cloud trip planning is off by default and has a separate host consent flag. Enabled trips reuse the same stylist provider, shared quota and call gate. Activity text, manual weather and bounded garment details may go to the provider. Trip date fields, destination, title and checklist remain local. Avoid including sensitive itinerary information in activity text when using cloud assistance. [Trip data handling](docs/trip-planning.md)
+
+WP-09 adds an authenticated settings screen that reports effective provider modes and the host’s loaded consent flags. The profile write is CSRF-protected and versioned. Consent remains an explicit host setting for each cloud feature. Keys and model settings stay on the host.
+
+When enabled, same-origin HTTPS serving exposes the built browser shell and selected JS, CSS and font assets. Keep the bundle directory dedicated to those public files. The document policy restricts scripts and private API requests to the same origin. Keep the API loopback-only and use the documented trusted TLS proxy if the owner opts into phone access. [Hosting boundaries](docs/windows-and-phone.md)
+
+Host-only backup and recovery take place with the app stopped. Snapshots omit password verifiers, sessions and Data Protection keys. The database metadata and referenced images still need private storage. Restore only owner-controlled copies, verify them into a separate directory, and then reset the owner password against the restored location. [Backup and recovery](docs/backup-and-restore.md)
+
+Runtime, Windows ACL, recovery and iPhone verification remain open. [Release readiness](docs/release-readiness.md)

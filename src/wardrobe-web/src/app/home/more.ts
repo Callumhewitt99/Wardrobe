@@ -9,7 +9,6 @@ import { RouterLink } from '@angular/router';
       <div>
         <p class="eyebrow">Your own space</p>
         <h1>A little more.</h1>
-        <p class="introduction">Useful places, and what’s still to come.</p>
       </div>
     </header>
     <div class="more-layout">
@@ -22,6 +21,7 @@ import { RouterLink } from '@angular/router';
           <li><a routerLink="/stylist">Style an outfit →</a></li>
           <li><a routerLink="/outfits">Saved looks →</a></li>
           <li><a routerLink="/trips">Trips and packing →</a></li>
+          <li><a routerLink="/settings">Settings and privacy →</a></li>
         </ul>
       </section>
       <section class="simple-panel">
@@ -39,10 +39,6 @@ import { RouterLink } from '@angular/router';
           Closing a tab loses its in-memory queue; check the wardrobe before selecting interrupted
           uploads again.
         </p>
-      </section>
-      <section class="simple-panel">
-        <h2>Still to come</h2>
-        <p>Provider settings and backup and restore arrive in later work packages.</p>
       </section>
     </div>
   `,

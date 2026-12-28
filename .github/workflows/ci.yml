@@ -1,4 +1,4 @@
-name: Scaffold checks
+name: Source and release checks
 
 on:
   push:
@@ -19,6 +19,9 @@ env:
   WARDROBE_BACKGROUND_MODE: disabled
   WARDROBE_WEATHER_MODE: manual
   WARDROBE_ALLOW_LAN: "false"
+  WARDROBE_ALLOW_CLOUD_PHOTOS: "false"
+  WARDROBE_ALLOW_CLOUD_STYLING: "false"
+  WARDROBE_ALLOW_CLOUD_TRIP_PLANNING: "false"
 
 jobs:
   api:
@@ -33,6 +36,7 @@ jobs:
         with:
           global-json-file: global.json
       - run: dotnet restore Wardrobe.sln --configfile NuGet.Config --locked-mode
+      - run: dotnet package list --project Wardrobe.sln --no-restore --include-transitive --vulnerable --config NuGet.Config
       - run: dotnet format Wardrobe.sln --no-restore --verify-no-changes
       - run: dotnet build Wardrobe.sln --no-restore --configuration Release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -42,7 +46,7 @@ jobs:
           if-no-files-found: error
       - name: Report verification scope
         run: |
-          echo "API restore, format, and build checks only. Automated tests are excluded at the owner's request; runtime acceptance remains separate." >> "$GITHUB_STEP_SUMMARY"
+          echo "API restore, advisory report, format, and build. Automated tests are excluded at the owner's request; runtime acceptance remains separate." >> "$GITHUB_STEP_SUMMARY"
 
   web:
     name: Client lockfile, lint, format, and build
@@ -62,12 +66,13 @@ jobs:
           cache-dependency-path: src/wardrobe-web/package-lock.json
       - run: npm install --global npm@11.21.3 --ignore-scripts
       - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm audit --package-lock-only --ignore-scripts --audit-level=high
       - run: npm run lint
       - run: npm run format:check
       - run: npm run build
       - name: Report verification scope
         run: |
-          echo "Client install, lint, format, and build checks only. Automated tests are excluded at the owner's request; browser acceptance remains separate." >> "$GITHUB_STEP_SUMMARY"
+          echo "Client install, advisory audit, lint, format, and build. Automated tests are excluded at the owner's request; browser acceptance remains separate." >> "$GITHUB_STEP_SUMMARY"
 
   secrets:
     name: Public repository secret scan

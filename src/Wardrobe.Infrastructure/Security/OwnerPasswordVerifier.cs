@@ -19,8 +19,8 @@ public sealed class OwnerPasswordVerifier
 
     public PasswordVerificationResult Verify(Owner? owner, string password)
     {
-        var target = owner ?? dummy;
+        var target = owner is { PasswordHash.Length: > 0 } ? owner : dummy;
         var result = hasher.VerifyHashedPassword(target, target.PasswordHash, password);
-        return owner is null ? PasswordVerificationResult.Failed : result;
+        return ReferenceEquals(target, dummy) ? PasswordVerificationResult.Failed : result;
     }
 }

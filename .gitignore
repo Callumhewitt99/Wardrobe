@@ -25,6 +25,9 @@ uploads/
 **/keys/key-*.xml
 **/.threadkeep-data
 **/.owner-setup.lock
+**/.threadkeep-operation.lock
+**/.threadkeep-backup.json
+**/.threadkeep-transfer-*/
 *.db
 *.db-*
 *.sqlite

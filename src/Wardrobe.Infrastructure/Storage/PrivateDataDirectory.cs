@@ -11,6 +11,7 @@ public sealed partial class PrivateDataDirectory(string root)
     public string Root { get; } = Path.GetFullPath(root);
     public string DatabasePath => Path.Combine(Root, "wardrobe.db");
     public string KeysPath => Path.Combine(Root, "keys");
+    private string OperationLockPath => Path.Combine(Root, ".threadkeep-operation.lock");
 
     public string ConnectionString(bool create = false) => new SqliteConnectionStringBuilder
     {
@@ -45,13 +46,22 @@ public sealed partial class PrivateDataDirectory(string root)
         }
         if (!File.Exists(marker)) File.WriteAllText(marker, "Threadkeep private data v1\n");
         RestrictFile(marker);
-        foreach (var file in new[] { DatabasePath, DatabasePath + "-wal", DatabasePath + "-shm", Path.Combine(Root, ".owner-setup.lock") })
+        foreach (var file in new[] { DatabasePath, DatabasePath + "-wal", DatabasePath + "-shm", Path.Combine(Root, ".owner-setup.lock"), OperationLockPath })
         {
             RejectLinks(file);
-            if (File.Exists(file)) RestrictFile(file);
+            if (File.Exists(file) && file != OperationLockPath) RestrictFile(file);
         }
         foreach (var file in Directory.EnumerateFiles(KeysPath, "key-*.xml"))
             RestrictFile(file);
+    }
+
+    public FileStream AcquireOperationLock()
+    {
+        RejectLinks(OperationLockPath);
+        var options = new FileStreamOptions { Mode = FileMode.OpenOrCreate, Access = FileAccess.ReadWrite, Share = FileShare.None };
+        if (!OperatingSystem.IsWindows()) options.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        try { return new FileStream(OperationLockPath, options); }
+        catch (IOException) { throw new InvalidOperationException("DATA_ROOT is in use. Stop the app and other owner commands before trying again."); }
     }
 
     public string ResolveObjectPath(string storageKey)
@@ -95,7 +105,7 @@ public sealed partial class PrivateDataDirectory(string root)
         else File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
     }
 
-    private static void RestrictDirectory(string path)
+    internal static void RestrictDirectory(string path)
     {
         if (OperatingSystem.IsWindows())
         {
@@ -112,7 +122,7 @@ public sealed partial class PrivateDataDirectory(string root)
         else File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
     }
 
-    private static void RejectLinks(string path)
+    public static void RejectLinks(string path)
     {
         for (var entry = new FileInfo(Path.GetFullPath(path)) as FileSystemInfo; entry is not null;)
         {

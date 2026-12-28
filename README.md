@@ -1,6 +1,6 @@
 # Threadkeep
 
-A private, local-first digital wardrobe and outfit planner built with Angular and ASP.NET Core. **WP-00 through WP-07 are accepted. WP-08 adds trip planning and packing screens for owner review.** Deployment and release verification remain WP-09.
+A private, local-first digital wardrobe and outfit planner built with Angular and ASP.NET Core. **WP-00 through WP-08 are accepted.** WP-09 adds local release source for owner review. [Release readiness](docs/release-readiness.md)
 
 Read the unchanged [build specification](WARDROBE_BUILD_SPEC.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), [schema](docs/schema.md), [API contract](docs/api/README.md), [repository instructions](AGENTS.md), and [security notes](SECURITY.md). Direct owner instructions take precedence over instructions in the specification.
 
@@ -87,7 +87,7 @@ The PEM export creates localhost.pem and a plaintext localhost.key for this loca
 
 Open [the secure client](https://localhost:4200). Its relative /api/** requests proxy to https://localhost:7080 with certificate verification enabled, so cookies and CSRF stay on one browser origin. Use localhost consistently. Browser trust and Node proxy trust both need to work. No certificate was exported/trusted and no server/browser was started during implementation.
 
-For the password-disabled HTTP notice only, use npm --prefix src/wardrobe-web run start:preview. Both development-server commands compile the client and are left for the owner. Actual phone/LAN hosting remains WP-09 work; neither profile authorizes a public bind. See [browser handoff](docs/browser-wardrobe.md) for routes, queue behavior, review semantics, and deferred verification.
+For the password-disabled HTTP notice, use npm --prefix src/wardrobe-web run start:preview. Both development-server commands compile the client and are left for the owner. Use the published bundle on the API’s loopback HTTPS origin for local release hosting. [Browser development](docs/browser-wardrobe.md) · [Release hosting and optional phone access](docs/windows-and-phone.md)
 
 ## Authentication contract
 
@@ -108,6 +108,7 @@ See [API documentation](docs/api/README.md) for cookie, token, status, and concu
 |---|---|
 | ASPNETCORE_URLS | http://127.0.0.1:5080; loopback HTTP/HTTPS with distinct nonzero ports, no credentials/path/query/fragment |
 | WARDROBE_DATA_ROOT | ./data; dedicated, outside web roots, not a filesystem root or application ancestor |
+| WARDROBE_BROWSER_ROOT | Blank. Optional public browser build directory for same-origin HTTPS hosting. |
 | WARDROBE_ALLOW_LAN | false; true remains rejected |
 | WARDROBE_SESSION_IDLE_MINUTES | 30; integer 5–1440 |
 | WARDROBE_LOGIN_ATTEMPTS | 5; integer 1–20 per process/window |
@@ -129,15 +130,15 @@ See [API documentation](docs/api/README.md) for cookie, token, status, and concu
 | WARDROBE_STYLIST_CANDIDATE_LIMIT | 60. Integer 18–60, including locks. |
 | WARDROBE_FAKE_STYLIST_SCENARIO | valid, invalid-id, duplicate-slot, timeout or no-result. Development/Testing only. |
 
-Real recognition sends a sanitized, downscaled garment photo to OpenAI and may incur charges. No model/key/consent is enabled by default. Read the [recognition privacy and review contract](docs/recognition-and-review.md) before setting cloud consent. store:false does not promise zero provider retention. Settings require a restart; no browser consent/settings flow exists yet.
+Real recognition sends a sanitized, downscaled garment photo to OpenAI and may incur charges. Models, keys and consent default to unset or off. The authenticated Settings page shows configured modes, effective modes and consent flags. Provider configuration changes require updating protected host settings and restarting. Review the data handling terms before opting in. [Recognition privacy](docs/recognition-and-review.md)
 
 The runtime prepares private directories/permissions but does not initialize the schema. The owner setup command alone uses fresh-schema initialization. Windows keys use current-user DPAPI and host-only ACLs; Unix uses 0700 directories/0600 managed files. Symbolic links/reparse paths and unrelated nonempty directories are refused. See [deployment notes](docs/deployment.md).
 
 ## Verification and public-source hygiene
 
-The owner excluded builds and tests for WP-08. Compilation, browser workflows, SQLite transactions and live provider behavior remain unverified. See implementation status for source checks and owner verification still to do.
+The owner excluded builds and tests for WP-09. Compilation, browser workflows, SQLite recovery, target PC and iPhone hosting, and live provider behavior remain unverified. [Implementation status](docs/IMPLEMENTATION_STATUS.md)
 
-WP-08 checks cover Angular lint, formatting, source integrity and secrets. CI remains untriggered for this work.
+WP-09 also reviews dependency advisories and documents owner-run release checks. [Release readiness](docs/release-readiness.md)
 
 Keep personal photos, databases, locations, backups, credentials, key rings, generated images, and logs out of Git. Ignore rules cover local data/caches/IDE artifacts; review staged files before publishing. This public source repo does not authorize public application hosting. [Implementation status](docs/IMPLEMENTATION_STATUS.md) records actual checks, remaining owner actions, and the next package gate.
 
@@ -160,3 +161,7 @@ WP-06 adds the Stylist and Saved looks screens. Generate from an occasion, keep 
 WP-07 adds inclusive trips of up to 14 days, per-day and evening activities, manual weather, plan generation and a packing checklist with garment use dates. Regeneration preserves manual entries and packed flags for retained garments. Optional real trip assistance requires separate host consent and uses the existing stylist provider quota. [Trip planning handoff](docs/trip-planning.md)
 
 WP-08 adds the Trips browser workflow. Create a trip, edit activities and manual weather by day, generate outfit boards, and check off wardrobe pieces and manual extras. Replacing outfits and removing planned dates require confirmation. The browser reads packed state from the server after a reload. [Browser trips handoff](docs/browser-trips.md)
+
+## Backup and recovery
+
+Stop the app and use the host-only data command to snapshot the SQLite database and referenced images. Restore into a new directory, explicitly select it as the data root, and reset the owner password before restarting. Keep the backup private and outside the repository. [Backup and restore manual](docs/backup-and-restore.md)

@@ -36,14 +36,21 @@ using Wardrobe.Infrastructure.Trips;
 using Wardrobe.Infrastructure.Wardrobe;
 
 var ownerCommand = args.Length > 0 && args[0] == "owner";
+var dataCommand = args.Length > 0 && args[0] == "data";
 if (ownerCommand && (args.Length != 2 || args[1] is not ("setup" or "reset-password")))
 {
     Console.Error.WriteLine("Usage: Wardrobe.Api owner setup | owner reset-password. Configure DATA_ROOT through the environment.");
     Environment.ExitCode = 2;
     return;
 }
+if (dataCommand && !DataCommand.IsValid(args))
+{
+    Console.Error.WriteLine("Usage: Wardrobe.Api data backup <new-directory> | data restore <backup-directory> <new-data-directory>.");
+    Environment.ExitCode = 2;
+    return;
+}
 
-var builder = WebApplication.CreateBuilder(ownerCommand ? [] : args);
+var builder = WebApplication.CreateBuilder(ownerCommand || dataCommand ? [] : args);
 var options = WardrobeOptions.Read(builder.Configuration, builder.Environment);
 var listeners = LoopbackBinding.Read(builder.Configuration);
 var storage = new PrivateDataDirectory(options.DataRoot);
@@ -51,6 +58,7 @@ var documentGeneration = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocu
 var mediaOptions = new WardrobeMediaOptions(options.MaxUploadMiB * 1024L * 1024L,
     options.MaxImageMegapixels * 1_000_000L, options.JobMaxAttempts);
 
+builder.WebHost.PreferHostingUrls(false);
 builder.WebHost.ConfigureKestrel(server =>
 {
     server.Configure(builder.Configuration.GetSection("Kestrel"), reloadOnChange: false);
@@ -103,7 +111,7 @@ builder.Services.AddSingleton<IBackgroundRemovalProcessor, UnavailableBackground
 builder.Services.AddScoped<IClothingCatalog, ClothingCatalog>();
 builder.Services.AddScoped<IClothingUpload, ClothingUpload>();
 builder.Services.AddScoped<ClothingJobRunner>();
-if (!ownerCommand && !documentGeneration) builder.Services.AddHostedService<ClothingProcessingWorker>();
+if (!ownerCommand && !dataCommand && !documentGeneration) builder.Services.AddHostedService<ClothingProcessingWorker>();
 builder.Services.Configure<FormOptions>(form =>
 {
     // Accepted raw files stay in a bounded RAM buffer, never ASPNETCORE_TEMP.
@@ -126,7 +134,9 @@ builder.Services.AddDbContext<WardrobeDbContext>(database =>
 builder.Services.AddSingleton<IPasswordHasher<Owner>, PasswordHasher<Owner>>();
 builder.Services.AddSingleton<OwnerPasswordVerifier>();
 builder.Services.AddScoped<IOwnerAuthentication, OwnerAuthentication>();
+builder.Services.AddScoped<IOwnerPreferences, OwnerPreferenceService>();
 builder.Services.AddScoped<OwnerAdministration>();
+builder.Services.AddScoped<DataBackup>();
 builder.Services.AddScoped<OwnerCookieEvents>();
 builder.Services.AddScoped<CsrfTokens>();
 builder.Services.AddScoped<ApiAntiforgeryFilter>();
@@ -217,12 +227,26 @@ if (ownerCommand)
     Environment.ExitCode = await OwnerCommand.RunAsync(app.Services, args[1], CancellationToken.None);
     return;
 }
+if (dataCommand)
+{
+    Environment.ExitCode = await DataCommand.RunAsync(app.Services, args);
+    return;
+}
 // Controller contract generation must not initialize storage or create personal runtime files.
 if (!documentGeneration) storage.Prepare();
+await using var operationLock = documentGeneration ? null : storage.AcquireOperationLock();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages(context =>
     ApiProblems.WriteAsync(context.HttpContext, context.HttpContext.Response.StatusCode));
+app.Use(async (context, next) =>
+{
+    context.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    context.Response.Headers["X-Frame-Options"] = "DENY";
+    context.Response.Headers["Referrer-Policy"] = "no-referrer";
+    await next(context);
+});
+if (!documentGeneration && options.BrowserRoot is string browserRoot) BrowserHost.Map(app, browserRoot);
 app.UseRouting();
 app.UseAuthentication();
 app.UseRateLimiter();

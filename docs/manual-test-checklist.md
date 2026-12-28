@@ -1,6 +1,6 @@
 # Manual acceptance checks
 
-The owner accepted WP-00 through WP-07. WP-08 source awaits owner review. The entries below remain references for owner verification. Builds, tests and application startup remain deferred.
+The owner accepted WP-00 through WP-08. WP-09 release checks await owner verification. [Release checklist](release-readiness.md)
 
 ## WP-00 owner verification
 

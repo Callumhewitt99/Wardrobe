@@ -19,7 +19,7 @@ public sealed class OwnerAdministration(
         if (string.IsNullOrWhiteSpace(displayName) || displayName.Length > 100 || displayName.Any(char.IsControl))
             throw new ArgumentException("The display name must contain 1–100 printable characters.");
         storage.Prepare();
-        await using var setupLock = AcquireSetupLock();
+        await using var setupLock = storage.AcquireOperationLock();
         // Explicit fresh-schema initialization only; no migrations, upgrades, drops, or startup schema changes.
         database.Database.SetConnectionString(storage.ConnectionString(create: true));
         await database.Database.EnsureCreatedAsync(cancellationToken);
@@ -41,7 +41,7 @@ public sealed class OwnerAdministration(
         ValidatePassword(password);
         storage.Prepare();
         storage.RequireDatabase();
-        await using var setupLock = AcquireSetupLock();
+        await using var setupLock = storage.AcquireOperationLock();
         await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
         var owner = await database.Owners.IgnoreQueryFilters().SingleOrDefaultAsync(cancellationToken)
             ?? throw new OwnerSetupRequiredException();
@@ -52,22 +52,6 @@ public sealed class OwnerAdministration(
         await database.OwnerSessions.IgnoreQueryFilters().Where(row => row.OwnerId == owner.Id)
             .ExecuteDeleteAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-    }
-
-    private FileStream AcquireSetupLock()
-    {
-        var lockPath = Path.Combine(storage.Root, ".owner-setup.lock");
-        var handle = new FileStream(lockPath, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-        try
-        {
-            storage.RestrictFile(lockPath);
-            return handle;
-        }
-        catch
-        {
-            handle.Dispose();
-            throw;
-        }
     }
 
     private static void ValidatePassword(string password)

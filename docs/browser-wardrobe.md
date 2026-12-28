@@ -39,7 +39,7 @@ Each queue entry creates one UUID idempotency key. The file and normalized name 
 
 The queue survives SPA route changes, not tab reload, closing, sign-out, or session expiry. A native beforeunload warning protects held files. Stopping a request cannot prove the server stopped: it may already have stored a garment. Retrying the same entry reconciles with server idempotency. After losing the queue, inspect the wardrobe before selecting interrupted photos again. Removing an entry removes only local queue state, never the server garment.
 
-Recognition mode is fetched before enabling upload/retry controls. Disabled/unavailable modes keep manual metadata usable; fake mode is explicit. Enabled real mode displays the provider/cloud-photo disclosure from the owner's host configuration. This UI cannot enable cloud consent or expose keys; settings remains WP-09. No live calls or mode changes were made by implementation.
+Recognition mode is fetched before enabling upload and retry controls. Disabled and unavailable modes keep manual metadata usable, and the browser labels the fake mode. Real mode displays the cloud-photo disclosure. The authenticated Settings page shows the consent flags loaded by the host. Changes to consent take effect after updating the protected host configuration and restarting. [Provider consent](deployment.md#provider-consent)
 
 ## Metadata and suggestion review
 

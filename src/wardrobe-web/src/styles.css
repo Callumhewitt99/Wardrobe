@@ -1367,3 +1367,48 @@ progress {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
+.settings-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 1.25rem;
+}
+
+.settings-profile fieldset {
+  padding: 0;
+  margin: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+.settings-data {
+  grid-column: 1 / -1;
+}
+
+.provider-settings {
+  display: grid;
+  gap: 1rem;
+}
+
+.provider-settings dt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.5rem;
+  font-weight: 600;
+}
+
+.provider-settings dd {
+  margin: 0.4rem 0 0;
+}
+
+.provider-settings code,
+.settings-data code {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 48rem) {
+  .settings-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

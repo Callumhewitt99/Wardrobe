@@ -42,6 +42,9 @@ export function apiProblem(
       'The image exceeds the server’s decoded size limit. Resize it before uploading.',
     upload_too_large: 'The file exceeds the server’s upload size limit.',
     validation_failed: 'Check the supplied fields, lengths, and controlled values before saving.',
+    invalid_owner_preferences:
+      'Enter a display name, valid time zone and three-letter currency code.',
+    invalid_time_zone: 'Use a time zone ID supported by the host, such as Europe/London.',
     job_not_retryable: 'This job is already pending, running, or complete. Refresh its status.',
     job_already_queued: 'This operation is already queued. Refresh its status.',
     vision_disabled: 'Recognition is disabled. You can enter and approve details manually.',

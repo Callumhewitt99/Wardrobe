@@ -1,0 +1,171 @@
+<header class="page-heading">
+  <div>
+    <h1>Settings</h1>
+    <p class="introduction">Manage your preferences and see what stays on this device.</p>
+  </div>
+</header>
+@if (loading()) {
+  <p class="loading-state" role="status">Loading settings…</p>
+}
+@if (error()) {
+  <div class="notice error" role="alert">
+    <p>{{ error() }}</p>
+    @if (!settings() || stale()) {
+      <button class="quiet" type="button" [disabled]="loading() || saving()" (click)="reload()">
+        {{ settings() ? 'Reload saved preferences' : 'Try again' }}
+      </button>
+    }
+  </div>
+}
+@if (notice()) {
+  <p class="operation-message" role="status">{{ notice() }}</p>
+}
+@if (settings(); as settings) {
+  <div class="settings-layout">
+    <section class="simple-panel settings-profile" aria-labelledby="profile-heading">
+      <h2 id="profile-heading">Your preferences</h2>
+      @for (version of [revision()]; track version) {
+        <form (submit)="save($event)" (input)="dirty.set(true)" (change)="dirty.set(true)">
+          <fieldset [disabled]="saving() || loading()">
+            <legend class="sr-only">Wardrobe preferences</legend>
+            <div class="form-grid">
+              <div class="field wide">
+                <label for="profile-name">Display name</label
+                ><input
+                  id="profile-name"
+                  name="displayName"
+                  required
+                  maxlength="100"
+                  [value]="settings.profile.owner.displayName"
+                />
+              </div>
+              <div class="field">
+                <label for="profile-zone">Time zone</label
+                ><input
+                  id="profile-zone"
+                  name="timeZoneId"
+                  required
+                  maxlength="100"
+                  [value]="settings.profile.owner.timeZoneId"
+                  aria-describedby="profile-zone-help"
+                />
+                <p class="field-help" id="profile-zone-help">
+                  Used for today's date and wardrobe ranking.
+                </p>
+              </div>
+              <div class="field">
+                <label for="profile-currency">Currency code</label
+                ><input
+                  id="profile-currency"
+                  name="currencyCode"
+                  required
+                  maxlength="3"
+                  pattern="[A-Za-z]{3}"
+                  [value]="settings.profile.owner.currencyCode"
+                />
+                <p class="field-help">
+                  Defaults for new prices. Existing prices keep their currency.
+                </p>
+              </div>
+              <div class="field wide">
+                <label for="profile-dress">Default dress preference</label
+                ><select id="profile-dress" name="dressCode">
+                  @for (dress of dressCodes; track dress) {
+                    <option
+                      [value]="dress"
+                      [selected]="settings.profile.defaultDressPreference === dress"
+                    >
+                      {{ dress === 'Unknown' ? 'No preference' : label(dress) }}
+                    </option>
+                  }
+                </select>
+              </div>
+              <label class="check-label wide"
+                ><input
+                  type="checkbox"
+                  name="reuse"
+                  [checked]="settings.profile.allowClothingReuse"
+                />
+                Allow reuse by default on new trips</label
+              >
+            </div>
+          </fieldset>
+          <p class="field-help">Weather temperatures are entered in Celsius.</p>
+          <div class="actions">
+            <button type="submit" [disabled]="!dirty() || saving() || loading() || stale()">
+              {{ saving() ? 'Saving…' : 'Save preferences' }}
+            </button>
+            @if (dirty() || error()) {
+              <button
+                class="quiet small"
+                type="button"
+                [disabled]="saving() || loading()"
+                (click)="reload()"
+              >
+                Reload settings
+              </button>
+            }
+          </div>
+        </form>
+      }
+    </section>
+    <section class="simple-panel settings-privacy" aria-labelledby="privacy-heading">
+      <h2 id="privacy-heading">Cloud processing</h2>
+      <p>
+        Host settings control consent. The browser shows the active mode and the consent flag the
+        host loaded at startup.
+      </p>
+      <dl class="provider-settings">
+        @for (provider of settings.providers; track provider.feature) {
+          <div>
+            <dt>
+              {{ provider.feature }}
+              <span class="status-chip">{{ mode(provider.activeMode) }}</span>
+            </dt>
+            <dd>
+              {{ provider.detail }}
+              <p class="field-help">
+                Configured mode: {{ mode(provider.configuredMode) }}
+                @if (provider.hostConsent !== null) {
+                  · Host consent {{ provider.hostConsent ? 'on' : 'off' }}
+                }
+              </p>
+              @if (policyLabels[provider.feature]; as setting) {
+                <p class="field-help">
+                  <code>{{ setting }}</code>
+                </p>
+              }
+            </dd>
+          </div>
+        }
+      </dl>
+      <p class="field-help">
+        Cloud features share a limit of {{ settings.hourlyCloudCallLimit }} calls per hour. Provider
+        charges and retention policies can apply.
+      </p>
+      <a
+        class="text-link"
+        href="https://developers.openai.com/api/docs/guides/your-data"
+        referrerpolicy="no-referrer"
+        target="_blank"
+        rel="noopener noreferrer"
+        >OpenAI data handling ↗</a
+      >
+    </section>
+    <section class="simple-panel settings-data" aria-labelledby="owner-data-heading">
+      <h2 id="owner-data-heading">Backups and recovery</h2>
+      <p>
+        Stop the local app before backing up. Run <code>data backup</code> from the host console to
+        write a private database and image snapshot.
+      </p>
+      <p>
+        Run <code>data restore</code> into a new directory. Review the restored location, then
+        select it as the data root and run <code>owner reset-password</code> before starting the
+        app.
+      </p>
+      <p class="field-help">
+        The repository's backup and hosting guide has the full commands and compatibility checks.
+      </p>
+    </section>
+  </div>
+}

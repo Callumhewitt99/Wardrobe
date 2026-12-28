@@ -1,4 +1,4 @@
-# API contract — WP-03
+# API contract
 
 Base path: /api/v1. Controllers provide the source for generated OpenAPI; no handwritten document is presented as generated output.
 
@@ -12,7 +12,7 @@ Base path: /api/v1. Controllers provide the source for generated OpenAPI; no han
 
 OwnerSummary contains id, displayName, timeZoneId, currencyCode only. It never contains password hashes, security stamps, session IDs, keys, filesystem paths, or provider settings.
 
-Authentication is unavailable over plain HTTP; anonymous auth calls return 403/https_required. Signed-out protected calls may be rejected with 401 before the transport filter. The anonymous health endpoint remains usable over HTTP. There is no public owner setup, signup, password-reset, user-ID lookup, or metadata mutation endpoint.
+Authentication is unavailable over plain HTTP. Anonymous auth calls return 403/https_required and signed-out protected calls may be rejected with 401 before the transport filter. Health remains anonymous over HTTP. Owner setup and password reset run through the host console.
 
 ## CSRF lifecycle
 
@@ -34,7 +34,7 @@ Login accepts only application/json, at most 2 KiB, with a password of 1–128 c
 - ProblemDetails/ValidationProblemDetails include code, safe detail, traceId and no-store. Status-only and handled exception errors use application/problem+json, including for browser Accept headers.
 - All future application routes require authentication by default; all unsafe controllers validate CSRF. Owner scoping is server-derived, never accepted from the client.
 
-In Development, /openapi/v1.json exposes generated controller metadata. A .NET build emits docs/api/wardrobe-v1.json via Microsoft.Extensions.ApiDescription.Server. The owner has requested no builds, so the WP-03 artifact has not been generated or verified. Review and commit it after the owner's build. Runtime contract generation must not initialize storage, the owner, or SQLite.
+In Development, /openapi/v1.json exposes generated controller metadata. The owner’s .NET build emits docs/api/wardrobe-v1.json via Microsoft.Extensions.ApiDescription.Server. WP-09 did not generate or verify the artifact. Runtime contract generation skips storage initialization.
 
 ## Wardrobe and images
 
@@ -134,3 +134,14 @@ Day outfits contain label, explanation, sortOrder (0 day, 1 evening) and hydrate
 A date change that removes planned days returns 409/trip_date_confirmation_required with dates. Confirm only after showing the affected dates. A stale write returns 409/stale_version, and a garment availability change during generation returns 409/trip_inventory_changed. Infeasible generation returns a 422 with dates where applicable. Timeout returns 504/trip_planning_timeout. A failed generation preserves previous outfits and packing. Date edits keep overlaps and prune generated entries that lose all use dates after confirmed removal. [Trip and packing behavior](../trip-planning.md)
 
 WP-08 consumes these endpoints from the authenticated browser. It submits date strings as selected and uses the current trip version for each mutation. Date confirmation resubmits the captured request with confirmRemovePlannedDays. Packing checkboxes use the successful response as their saved state. A cancelled wait, ambiguous write or stale version prompts a reload before the next write. [Browser trip workflow](../browser-trips.md)
+
+## WP-09 settings
+
+| Method | Path | Access | Response |
+|---|---|---|---|
+| GET | /settings | Owner session over HTTPS | 200 with profile, provider status and hourlyCloudCallLimit. |
+| PATCH | /settings/profile | Owner session over HTTPS + CSRF | 200 with updated profile. 400 for invalid preferences or unsupported host time zone. 409/stale_version if the version is out of date. |
+
+Profile contains owner (OwnerSummary), defaultDressPreference (the Formality enum), allowClothingReuse and version. Updates require displayName, timeZoneId, currencyCode, defaultDressPreference, allowClothingReuse and expectedVersion. Names and time zone IDs are trimmed and limited to 100 characters. Currency takes three ASCII letters and is normalized to uppercase. The host validates time zone IDs against its own time zone data. The new version is returned after a successful save.
+
+Each providers entry contains feature, configuredMode, activeMode, hostConsent (boolean or null), and detail. Modes describe local configuration readiness. Secrets, model identifiers, provider payloads and local paths stay server-side. Cloud consent changes through protected host configuration. Backup, restore and password reset are host console commands. [Owner hosting guide](../deployment.md)
