@@ -7,6 +7,7 @@ import {
   DestroyRef,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -41,6 +42,7 @@ import { OutfitBoard } from '../stylist/outfit-board';
 import { TripBasicsForm } from './trip-basics-form';
 import { TripDayEditor } from './trip-day-editor';
 import { isCalendarDate, longDate, shortDate, weekdayDate } from './trip-dates';
+import { TripForecast } from './trip-forecast';
 import { PackingDraft, PackingSubmission, TripPacking } from './trip-packing';
 
 type TripPanel = 'itinerary' | 'packing' | 'details';
@@ -53,7 +55,15 @@ interface TripIssue {
 
 @Component({
   selector: 'app-trip-page',
-  imports: [RouterLink, DatePipe, OutfitBoard, TripBasicsForm, TripDayEditor, TripPacking],
+  imports: [
+    RouterLink,
+    DatePipe,
+    OutfitBoard,
+    TripBasicsForm,
+    TripDayEditor,
+    TripForecast,
+    TripPacking,
+  ],
   templateUrl: './trip-page.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -65,6 +75,7 @@ export class TripPage implements UnsavedPage {
   private readonly reloads = new Subject<void>();
   private readonly routeChanged = new Subject<void>();
   private readonly stopPlanning = new Subject<void>();
+  private readonly forecast = viewChild(TripForecast);
   private packingEditorKey = 0;
   readonly trip = signal<TripDetail | null>(null);
   readonly panel = signal<TripPanel>('itinerary');
@@ -182,8 +193,10 @@ export class TripPage implements UnsavedPage {
       )
     )
       return;
-    this.write('generation', this.api.generate(trip.id, trip.version), () =>
-      this.notice.set('Plan saved. The packing checklist is up to date.'),
+    this.write(
+      'generation',
+      this.api.generate(trip.id, trip.version, this.forecast()?.selectedFor(trip)),
+      () => this.notice.set('Plan saved. The packing checklist is up to date.'),
     );
   }
   cancelGeneration(): void {

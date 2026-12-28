@@ -7,7 +7,7 @@ namespace Wardrobe.Application.Wardrobe;
 public sealed record ClothingQuery(
     string? Search = null, ClothingCategory? Category = null, Colour? Colour = null,
     Formality? Formality = null, Season? Season = null, Availability? Availability = null,
-    ReviewState? ReviewState = null, bool IncludeArchived = false, int Page = 1, int PageSize = 24);
+    ReviewState? ReviewState = null, bool IncludeArchived = false, int Page = 1, int PageSize = 24, bool FavouritesOnly = false);
 
 public readonly record struct FieldChange<T>(bool Supplied, T Value);
 
@@ -33,7 +33,7 @@ public sealed record ClothingPatch
 
 public sealed record ClothingSummary(
     Guid Id, string Name, ClothingCategory Category, Colour PrimaryColour, Formality Formality,
-    Availability Availability, ReviewState ReviewState, string? ThumbnailUrl, long Version);
+    Availability Availability, ReviewState ReviewState, string? ThumbnailUrl, long Version, bool IsFavourite);
 
 public sealed record ImageSummary(Guid Id, ImageKind Kind, string Url, string MimeType, int Width, int Height, long ByteCount);
 public sealed record JobSummary(Guid Id, ProcessingOperation Operation, ProcessingStatus Status, int AttemptCount,
@@ -45,7 +45,7 @@ public sealed record ClothingDetail(
     ReviewState ReviewState, string? Notes, long? PurchasePriceMinor, string? CurrencyCode,
     DateTime CreatedUtc, DateTime UpdatedUtc, DateTime? ArchivedUtc, long Version,
     IReadOnlyList<ImageSummary> Images, IReadOnlyList<JobSummary> Jobs,
-    IReadOnlyList<ClothingSuggestionSummary> Suggestions);
+    IReadOnlyList<ClothingSuggestionSummary> Suggestions, bool IsFavourite);
 public sealed record UploadContent(Stream Content, Guid IdempotencyKey, string? Name);
 public sealed record ImageContent(Stream Content, string MimeType);
 
@@ -55,6 +55,8 @@ public interface IClothingCatalog
     Task<ClothingDetail> GetAsync(Guid itemId, CancellationToken cancellationToken);
     Task<ClothingDetail> EditAsync(Guid itemId, ClothingPatch patch, bool approve, CancellationToken cancellationToken);
     Task<ClothingDetail> SetArchivedAsync(Guid itemId, long expectedVersion, bool archived, CancellationToken cancellationToken);
+    Task<ClothingDetail> SetFavouriteAsync(Guid itemId, FavouriteUpdate request, CancellationToken cancellationToken);
+    Task SetLaundryAsync(LaundryUpdate request, CancellationToken cancellationToken);
     Task<IReadOnlyList<JobSummary>> JobsAsync(Guid itemId, CancellationToken cancellationToken);
     Task<JobSummary> RetryAsync(Guid itemId, ProcessingOperation operation, CancellationToken cancellationToken);
     Task<ImageContent> OpenImageAsync(Guid imageId, CancellationToken cancellationToken);

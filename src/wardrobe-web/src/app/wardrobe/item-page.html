@@ -37,9 +37,20 @@
         }
       </div>
     </div>
-    <button type="button" class="quiet" (click)="archive()" [disabled]="busy() || dirty()">
-      {{ item.archivedUtc ? 'Restore garment' : 'Archive garment' }}
-    </button>
+    <div class="actions">
+      <button
+        type="button"
+        class="quiet favourite-toggle"
+        (click)="favourite()"
+        [disabled]="busy() || dirty()"
+        [attr.aria-pressed]="item.isFavourite"
+      >
+        Favourite
+      </button>
+      <button type="button" class="quiet" (click)="archive()" [disabled]="busy() || dirty()">
+        {{ item.archivedUtc ? 'Restore garment' : 'Archive garment' }}
+      </button>
+    </div>
   </header>
   <p class="operation-message" role="status" aria-live="polite">{{ message() }}</p>
   @if (item.archivedUtc) {

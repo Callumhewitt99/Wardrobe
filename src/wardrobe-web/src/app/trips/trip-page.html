@@ -97,6 +97,7 @@
       }
     </ul>
   }
+  <app-trip-forecast [trip]="trip" [disabled]="blocked() || dirty()" />
   <div class="trip-section-switch" role="group" aria-label="Trip sections">
     <button
       class="quiet"

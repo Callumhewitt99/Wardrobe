@@ -18,7 +18,12 @@ import { GarmentImage } from './garment-image';
         <h2>
           <a [routerLink]="['/wardrobe', item().id]">{{ item().name }}</a>
         </h2>
-        <p>{{ label(item().primaryColour) }} · {{ label(item().availability) }}</p>
+        <p>
+          {{ label(item().primaryColour) }} · {{ label(item().availability) }}
+          @if (item().isFavourite) {
+            · Favourite
+          }
+        </p>
       </div>
     </article>
   `,

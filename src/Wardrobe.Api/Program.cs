@@ -23,6 +23,7 @@ using Wardrobe.Application.Security;
 using Wardrobe.Application.Styling;
 using Wardrobe.Application.Trips;
 using Wardrobe.Application.Wardrobe;
+using Wardrobe.Application.Weather;
 using Wardrobe.Core.Entities;
 using Wardrobe.Infrastructure.Images;
 using Wardrobe.Infrastructure.Jobs;
@@ -34,6 +35,7 @@ using Wardrobe.Infrastructure.Storage;
 using Wardrobe.Infrastructure.Styling;
 using Wardrobe.Infrastructure.Trips;
 using Wardrobe.Infrastructure.Wardrobe;
+using Wardrobe.Infrastructure.Weather;
 
 var ownerCommand = args.Length > 0 && args[0] == "owner";
 var dataCommand = args.Length > 0 && args[0] == "data";
@@ -109,6 +111,17 @@ builder.Services.AddSingleton<PrivateAssetStore>();
 builder.Services.AddSingleton<IImageProcessor, LocalImageProcessor>();
 builder.Services.AddSingleton<IBackgroundRemovalProcessor, UnavailableBackgroundRemoval>();
 builder.Services.AddScoped<IClothingCatalog, ClothingCatalog>();
+builder.Services.AddScoped<IWardrobeStatistics, WardrobeStatistics>();
+builder.Services.AddSingleton(options.Weather);
+builder.Services.AddSingleton<WeatherCache>();
+builder.Services.AddHttpClient<OpenMeteo>(client =>
+    {
+        client.Timeout = TimeSpan.FromSeconds(8);
+        client.MaxResponseContentBufferSize = 64 * 1024;
+    })
+    .ConfigurePrimaryHttpMessageHandler(CreateProviderHandler)
+    .RemoveAllLoggers();
+builder.Services.AddScoped<IWeatherContext, WeatherContextService>();
 builder.Services.AddScoped<IClothingUpload, ClothingUpload>();
 builder.Services.AddScoped<ClothingJobRunner>();
 if (!ownerCommand && !dataCommand && !documentGeneration) builder.Services.AddHostedService<ClothingProcessingWorker>();
@@ -210,6 +223,13 @@ builder.Services.AddRateLimiter(limiter =>
         limit.Window = TimeSpan.FromSeconds(options.Authentication.LoginWindowSeconds);
         limit.QueueLimit = 0;
         limit.QueueProcessingOrder = QueueProcessingOrder.OldestFirst;
+        limit.AutoReplenishment = true;
+    });
+    limiter.AddFixedWindowLimiter("owner-weather", limit =>
+    {
+        limit.PermitLimit = 8;
+        limit.Window = TimeSpan.FromMinutes(1);
+        limit.QueueLimit = 0;
         limit.AutoReplenishment = true;
     });
     limiter.OnRejected = async (context, cancellationToken) =>

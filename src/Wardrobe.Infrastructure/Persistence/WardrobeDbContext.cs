@@ -63,6 +63,7 @@ public sealed class WardrobeDbContext(
         clothing.Property(row => row.Material).HasMaxLength(160);
         clothing.Property(row => row.Notes).HasMaxLength(2000);
         clothing.Property(row => row.CurrencyCode).HasMaxLength(3);
+        clothing.Property(row => row.IsFavourite).HasDefaultValue(false);
         clothing.Property(row => row.Seasons).HasConversion(EnumListConversion<Season>.Converter)
             .Metadata.SetValueComparer(EnumListConversion<Season>.Comparer);
         clothing.HasIndex(row => new { row.OwnerId, row.ArchivedUtc, row.ReviewState, row.Availability, row.Category });

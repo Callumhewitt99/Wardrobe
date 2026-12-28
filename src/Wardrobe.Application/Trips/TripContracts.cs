@@ -32,6 +32,7 @@ public sealed class EditTripRequest
 }
 
 public sealed record AddPackingRequest(long ExpectedVersion, string Label, int Quantity = 1);
+public sealed record GenerateTripRequest(long ExpectedVersion, Guid? WeatherContextId = null);
 public sealed record EditPackingRequest(long ExpectedVersion, bool? IsPacked = null, string? Label = null,
     int? Quantity = null);
 
@@ -68,7 +69,7 @@ public interface ITripCatalog
 
 public interface ITripGeneration
 {
-    Task<TripDetail> GenerateAsync(Guid id, long expectedVersion, CancellationToken cancellationToken);
+    Task<TripDetail> GenerateAsync(Guid id, GenerateTripRequest request, CancellationToken cancellationToken);
 }
 
 public sealed class TripException(int status, string code, string message, IReadOnlyList<DateOnly>? dates = null) : Exception(message)

@@ -1,0 +1,138 @@
+@if (mode() !== 'Manual') {
+  <details class="simple-panel trip-forecast">
+    <summary>Trip weather</summary>
+    @if (mode() === 'OpenMeteo') {
+      <p>
+        Look up the saved destination and dates with Open-Meteo. Use a city name as your destination
+        if it contains private details.
+      </p>
+    } @else {
+      <p>Development mode uses local fixture weather for these dates.</p>
+    }
+    <p class="field-help">
+      Saved manual weather takes precedence. Days without coverage keep unknown conditions.
+    </p>
+    @if (loading()) {
+      <p role="status">Looking up weather…</p>
+    } @else if (preview(); as context) {
+      @if (context.location; as location) {
+        <h3>{{ locationName(location) }}</h3>
+      }
+      @if (context.retrievedUtc; as retrieved) {
+        <p class="field-help">
+          {{ context.source }} · Retrieved {{ retrieved | date: 'medium' }}
+          @if (context.expiresUtc) {
+            · Refresh after {{ context.expiresUtc | date: 'shortTime' }}
+          }
+        </p>
+      }
+      @switch (context.coverage) {
+        @case ('Ambiguous') {
+          <p>Choose the intended destination.</p>
+          <ul class="forecast-places">
+            @for (place of context.alternatives; track place.id) {
+              <li>
+                <button
+                  class="quiet"
+                  type="button"
+                  [disabled]="disabled()"
+                  (click)="load(false, place.id)"
+                >
+                  {{ locationName(place) }}
+                </button>
+              </li>
+            }
+          </ul>
+        }
+        @case ('NoMatch') {
+          <p>No matching place. Update the destination or enter weather manually.</p>
+        }
+        @case ('OutsideCoverage') {
+          <p>There is no forecast for the selected dates.</p>
+        }
+        @case ('Unavailable') {
+          <p>Weather is temporarily unavailable. You can still plan with manual weather.</p>
+        }
+        @case ('Manual') {
+          <p>Host settings currently allow manual weather only.</p>
+        }
+        @case ('Partial') {
+          <p>Only part of the itinerary has forecast coverage.</p>
+        }
+      }
+      @if (context.contextId; as contextId) {
+        <dl class="forecast-days">
+          @for (entry of context.days; track entry.date) {
+            <div>
+              <dt>{{ shortDate(entry.date) }}</dt>
+              <dd>
+                @if (manualDates().has(entry.date)) {
+                  Saved manual weather
+                } @else if (entry.weather; as weather) {
+                  @if (weather.lowC !== null) {
+                    <span>Low {{ weather.lowC }} °C</span>
+                  }
+                  @if (weather.highC !== null) {
+                    <span>High {{ weather.highC }} °C</span>
+                  }
+                  @if (weather.precipitation === 'None') {
+                    <span>No precipitation</span>
+                  } @else if (weather.precipitation !== 'Unknown') {
+                    <span>{{ weather.precipitation }}</span>
+                  }
+                } @else {
+                  Unknown
+                }
+              </dd>
+            </div>
+          }
+        </dl>
+        <button
+          class="quiet"
+          type="button"
+          [disabled]="disabled()"
+          [attr.aria-pressed]="selected() === contextId"
+          (click)="select(contextId)"
+        >
+          Use this forecast for planning
+        </button>
+        @if (selected() === contextId) {
+          <p role="status">Selected for the next generation using the saved trip dates.</p>
+        }
+      }
+      <button
+        class="quiet"
+        type="button"
+        [disabled]="disabled()"
+        (click)="load(true, context.location?.id)"
+      >
+        Refresh lookup
+      </button>
+    } @else {
+      @if (error()) {
+        <p class="notice error" role="alert">{{ error() }}</p>
+      }
+      <button class="quiet" type="button" [disabled]="disabled()" (click)="load()">
+        Look up trip weather
+      </button>
+    }
+    @if (mode() === 'OpenMeteo') {
+      <p class="field-help">
+        <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer"
+          >Weather by Open-Meteo</a
+        >
+        ·
+        <a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer"
+          >Place data by GeoNames</a
+        >
+        ·
+        <a
+          href="https://creativecommons.org/licenses/by/4.0/"
+          target="_blank"
+          rel="noopener noreferrer"
+          >CC BY 4.0</a
+        >
+      </p>
+    }
+  </details>
+}

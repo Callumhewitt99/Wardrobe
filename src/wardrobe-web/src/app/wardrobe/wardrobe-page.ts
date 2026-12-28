@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
@@ -9,7 +10,17 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router, RouterLink } from '@angular/router';
-import { catchError, combineLatest, EMPTY, map, startWith, Subject, switchMap, tap } from 'rxjs';
+import {
+  catchError,
+  combineLatest,
+  EMPTY,
+  finalize,
+  map,
+  startWith,
+  Subject,
+  switchMap,
+  tap,
+} from 'rxjs';
 import { apiProblem, UiProblem } from '../api/api-problem';
 import { WardrobeClient } from '../api/wardrobe-client';
 import {
@@ -43,6 +54,17 @@ export class WardrobePage {
   readonly result = signal<PagedResponse<ClothingSummary> | null>(null);
   readonly loading = signal(true);
   readonly error = signal<UiProblem | null>(null);
+  readonly selected = signal<ReadonlySet<string>>(new Set());
+  readonly laundryBusy = signal(false);
+  readonly laundryMessage = signal('');
+  readonly laundryError = signal('');
+  readonly laundryAction = computed(() => {
+    const query = this.query();
+    if (query.includeArchived) return null;
+    if (query.availability === 'Available') return 'send';
+    if (query.availability === 'Laundry') return 'return';
+    return null;
+  });
   readonly categories = categories;
   readonly colours = colours;
   readonly formalities = formalities;
@@ -60,6 +82,7 @@ export class WardrobePage {
           this.loading.set(true);
           this.error.set(null);
           this.result.set(null);
+          this.selected.set(new Set());
         }),
         switchMap((query) =>
           this.api.list(query).pipe(
@@ -79,7 +102,7 @@ export class WardrobePage {
   }
   filter(event: Event): void {
     event.preventDefault();
-    if (!(event.target instanceof HTMLFormElement)) return;
+    if (this.laundryBusy() || !(event.target instanceof HTMLFormElement)) return;
     const form = new FormData(event.target);
     const query: Record<string, string | number | null> = { page: 1 };
     for (const key of [
@@ -94,21 +117,77 @@ export class WardrobePage {
       query[key] = String(form.get(key) ?? '').trim() || null;
     }
     query['includeArchived'] = form.has('includeArchived') ? 'true' : null;
+    query['favouritesOnly'] = form.has('favouritesOnly') ? 'true' : null;
     void this.router.navigate([], { relativeTo: this.route, queryParams: query });
   }
   page(page: number): void {
-    if (page < 1 || page > 1000000) return;
+    if (this.laundryBusy() || page < 1 || page > 1000000) return;
     void this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { ...this.query(), page },
     });
   }
   reset(): void {
+    if (this.laundryBusy()) return;
     this.filterForm()?.nativeElement.reset();
     void this.router.navigate(['/wardrobe']);
   }
   reload(): void {
     this.refreshes.next();
+  }
+  selectLaundry(id: string, event: Event): void {
+    if (!(event.target instanceof HTMLInputElement) || this.laundryBusy()) return;
+    const checked = event.target.checked;
+    this.selected.update((existing) => {
+      const next = new Set(existing);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+    this.laundryMessage.set('');
+    this.laundryError.set('');
+  }
+  saveLaundry(): void {
+    const action = this.laundryAction();
+    if (!action || this.laundryBusy() || this.loading()) return;
+    const items = this.result()?.items.filter((item) => this.selected().has(item.id)) ?? [];
+    if (
+      !items.length ||
+      items.some((item) => !Number.isSafeInteger(item.version) || item.version < 1)
+    )
+      return;
+    this.laundryError.set('');
+    this.laundryMessage.set('');
+    this.laundryBusy.set(true);
+    this.api
+      .laundry(
+        action === 'send',
+        items.map((item) => ({ id: item.id, expectedVersion: item.version })),
+      )
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.laundryBusy.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          this.laundryMessage.set(
+            action === 'send'
+              ? 'Selected garments moved to laundry.'
+              : 'Selected garments are available.',
+          );
+          this.reload();
+        },
+        error: (error: unknown) => {
+          const problem = apiProblem(error, 'Laundry could not be updated.');
+          this.laundryError.set(
+            problem.status === 0
+              ? 'The update could not be confirmed. Check the refreshed collection.'
+              : problem.message,
+          );
+          if (problem.status === 0 || problem.status === 409 || problem.status === 404)
+            this.reload();
+        },
+      });
   }
   private readQuery(params: ParamMap): ClothingQuery {
     const choice = <T extends string>(name: string, options: readonly T[]) =>
@@ -123,6 +202,7 @@ export class WardrobePage {
       availability: choice('availability', availabilities),
       reviewState: choice('reviewState', reviewStates),
       includeArchived: params.get('includeArchived') === 'true',
+      favouritesOnly: params.get('favouritesOnly') === 'true',
       page: Number.isSafeInteger(page) && page >= 1 && page <= 1000000 ? page : 1,
       pageSize: 24,
     };

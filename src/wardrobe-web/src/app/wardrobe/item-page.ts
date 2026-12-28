@@ -201,6 +201,14 @@ export class ItemPage implements UnsavedPage {
     if (!item || this.busy()) return;
     this.run(this.api.discard(item.id, suggestion.id, item.version), 'Suggestion discarded.');
   }
+  favourite(): void {
+    const item = this.item();
+    if (!item || this.busy() || this.dirty()) return;
+    this.run(
+      this.api.favourite(item.id, item.version, !item.isFavourite),
+      item.isFavourite ? 'Removed from favourites.' : 'Added to favourites.',
+    );
+  }
   archive(): void {
     const item = this.item();
     if (!item || this.busy()) return;

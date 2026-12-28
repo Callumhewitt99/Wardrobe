@@ -30,6 +30,7 @@ export class SettingsPage implements UnsavedPage {
     Recognition: 'WARDROBE_ALLOW_CLOUD_PHOTOS',
     Stylist: 'WARDROBE_ALLOW_CLOUD_STYLING',
     Trips: 'WARDROBE_ALLOW_CLOUD_TRIP_PLANNING',
+    Weather: 'WARDROBE_ALLOW_WEATHER_LOOKUP',
   };
 
   constructor() {
@@ -108,6 +109,7 @@ export class SettingsPage implements UnsavedPage {
     if (value === 'RuleBased') return 'Rule-based';
     if (value === 'Fake') return 'Development fake';
     if (value === 'Cloud') return 'Cloud enabled';
+    if (value === 'OpenMeteo') return 'Open-Meteo';
     return value;
   }
   private readonly beforeUnload = (event: BeforeUnloadEvent) => {

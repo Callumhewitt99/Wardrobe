@@ -145,3 +145,21 @@ WP-08 consumes these endpoints from the authenticated browser. It submits date s
 Profile contains owner (OwnerSummary), defaultDressPreference (the Formality enum), allowClothingReuse and version. Updates require displayName, timeZoneId, currencyCode, defaultDressPreference, allowClothingReuse and expectedVersion. Names and time zone IDs are trimmed and limited to 100 characters. Currency takes three ASCII letters and is normalized to uppercase. The host validates time zone IDs against its own time zone data. The new version is returned after a successful save.
 
 Each providers entry contains feature, configuredMode, activeMode, hostConsent (boolean or null), and detail. Modes describe local configuration readiness. Secrets, model identifiers, provider payloads and local paths stay server-side. Cloud consent changes through protected host configuration. Backup, restore and password reset are host console commands. [Owner hosting guide](../deployment.md)
+
+## WP-10 wardrobe and weather
+
+| Method | Path | Access | Response |
+|---|---|---|---|
+| GET | /wardrobe/statistics | Owner session over HTTPS | Paginated garment wear counts and optional cost per wear. includeArchived defaults to false. |
+| PATCH | /clothes/{id}/favourite | Owner session over HTTPS + CSRF | Accepts expectedVersion and isFavourite. Returns the updated ClothingDetail. |
+| PATCH | /clothes/laundry | Owner session over HTTPS + CSRF | Accepts inLaundry and items (1–50 distinct id/expectedVersion pairs). HTTP 204 after the entire batch succeeds. |
+| GET | /weather/status | Owner session over HTTPS | configuredMode, activeMode and hostConsent. |
+| GET | /weather/context | Owner session over HTTPS | Accepts location, startDate, endDate, optional placeId and refresh. Returns weather coverage with a date row for each requested day. |
+
+Catalogue reads include isFavourite in summary and detail. The list accepts favouritesOnly. A favourite change leaves review and availability intact. Laundry accepts Available → Laundry or Laundry → Available for active garments. It checks every supplied version and rolls back the whole batch on any conflict. Other availability changes remain in the garment editor.
+
+Statistics report id, name, isArchived, wearCount, purchasePriceMinor, currencyCode and costPerWearMinor. Monetary amounts use exact integer strings in minor units or null. Cost per wear is rounded half up, retaining each garment’s recorded currency. Counts use saved wear-event garment IDs, so editing an outfit preserves existing wear counts.
+
+Weather lookup accepts 1–14 inclusive ISO calendar dates. Modes are Manual, Fake and OpenMeteo. Coverage is Manual, Unavailable, NoMatch, Ambiguous, OutsideCoverage, Partial or Covered. Ambiguous responses include alternatives with IDs for a follow-up request. A forecast includes source, retrievedUtc, expiresUtc, location and days. An uncovered day has weather=null. An optional contextId identifies fresh cached conditions for matching trip generation. PATCH/POST mutations retain the existing CSRF rules. GET weather lookup is bounded and requires explicit host opt-in for external requests.
+
+POST /trips/{id}/generate still accepts expectedVersion and now accepts weatherContextId. The context must match the authenticated owner and trip destination and dates. Saved manual weather wins per day. If the selected context expires or becomes unavailable, generation uses manual or unknown weather and returns a warning. [Weather lookup, attribution and sharing](../wardrobe-enhancements.md#optional-trip-weather)

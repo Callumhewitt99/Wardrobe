@@ -29,3 +29,5 @@ When enabled, same-origin HTTPS serving exposes the built browser shell and sele
 Host-only backup and recovery take place with the app stopped. Snapshots omit password verifiers, sessions and Data Protection keys. The database metadata and referenced images still need private storage. Restore only owner-controlled copies, verify them into a separate directory, and then reset the owner password against the restored location. [Backup and recovery](docs/backup-and-restore.md)
 
 Runtime, Windows ACL, recovery and iPhone verification remain open. [Release readiness](docs/release-readiness.md)
+
+WP-10 weather defaults to manual. The owner can opt into Open-Meteo through separate host configuration. An explicit lookup can send a destination name, then approximate coordinates, time zone and covered forecast dates. The app bounds responses, retains lookup results temporarily in process memory, and removes default HTTP client request logging for weather. Avoid logging weather lookup URLs or private trip details at the proxy. [Weather data handling](docs/wardrobe-enhancements.md#optional-trip-weather)

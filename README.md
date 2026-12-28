@@ -1,6 +1,6 @@
 # Threadkeep
 
-A private, local-first digital wardrobe and outfit planner built with Angular and ASP.NET Core. **WP-00 through WP-08 are accepted.** WP-09 adds local release source for owner review. [Release readiness](docs/release-readiness.md)
+A private, local-first digital wardrobe and outfit planner built with Angular and ASP.NET Core. **WP-00 through WP-09 are accepted.** WP-10 adds wardrobe and trip weather enhancements for owner review. [Implementation status](docs/IMPLEMENTATION_STATUS.md)
 
 Read the unchanged [build specification](WARDROBE_BUILD_SPEC.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), [schema](docs/schema.md), [API contract](docs/api/README.md), [repository instructions](AGENTS.md), and [security notes](SECURITY.md). Direct owner instructions take precedence over instructions in the specification.
 
@@ -115,7 +115,9 @@ See [API documentation](docs/api/README.md) for cookie, token, status, and concu
 | WARDROBE_LOGIN_WINDOW_SECONDS | 60; integer 10–3600 |
 | WARDROBE_AI_MODE | disabled; fake in Development/Testing; real requires credentials/model/cloud consent |
 | WARDROBE_BACKGROUND_MODE | disabled; explicit fake only in Development/Testing; both unavailable |
-| WARDROBE_WEATHER_MODE | manual; explicit fake only in Development/Testing |
+| WARDROBE_WEATHER_MODE | manual. fake is restricted to Development/Testing. openmeteo requires explicit host consent. |
+| WARDROBE_ALLOW_WEATHER_LOOKUP | false. Set true separately to permit Open-Meteo lookups in openmeteo mode. |
+| WARDROBE_WEATHER_CACHE_MINUTES | 30. Integer 5–120. |
 | WARDROBE_MAX_UPLOAD_MIB | 15; integer 1–15 |
 | WARDROBE_MAX_IMAGE_MEGAPIXELS | 25; integer 1–25 |
 | WARDROBE_JOB_MAX_ATTEMPTS | 3; integer 1–3 |
@@ -136,7 +138,7 @@ The runtime prepares private directories/permissions but does not initialize the
 
 ## Verification and public-source hygiene
 
-The owner excluded builds and tests for WP-09. Compilation, browser workflows, SQLite recovery, target PC and iPhone hosting, and live provider behavior remain unverified. [Implementation status](docs/IMPLEMENTATION_STATUS.md)
+The owner excluded builds and tests for WP-10. Compilation, browser workflows and the new weather and wardrobe flows remain unverified. [Implementation status](docs/IMPLEMENTATION_STATUS.md)
 
 WP-09 also reviews dependency advisories and documents owner-run release checks. [Release readiness](docs/release-readiness.md)
 
@@ -161,6 +163,10 @@ WP-06 adds the Stylist and Saved looks screens. Generate from an occasion, keep 
 WP-07 adds inclusive trips of up to 14 days, per-day and evening activities, manual weather, plan generation and a packing checklist with garment use dates. Regeneration preserves manual entries and packed flags for retained garments. Optional real trip assistance requires separate host consent and uses the existing stylist provider quota. [Trip planning handoff](docs/trip-planning.md)
 
 WP-08 adds the Trips browser workflow. Create a trip, edit activities and manual weather by day, generate outfit boards, and check off wardrobe pieces and manual extras. Replacing outfits and removing planned dates require confirmation. The browser reads packed state from the server after a reload. [Browser trips handoff](docs/browser-trips.md)
+
+## Wardrobe and trip enhancements
+
+WP-10 adds garment favourites, batch laundry updates, and per-garment wear counts and cost per wear. Trip weather is optional and requires host opt-in plus an explicit lookup. Saved manual weather takes precedence. The favourites field adds a P1 schema requirement for existing WP-09 data. [Usage and compatibility](docs/wardrobe-enhancements.md)
 
 ## Backup and recovery
 

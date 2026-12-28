@@ -6,6 +6,18 @@
   </div>
   <a class="button" routerLink="/wardrobe/add">Add clothing <span aria-hidden="true">＋</span></a>
 </header>
+<nav class="actions wardrobe-views" aria-label="Wardrobe views">
+  <a class="text-link" routerLink="/wardrobe" [queryParams]="{ favouritesOnly: true }"
+    >Favourites</a
+  >
+  <a class="text-link" routerLink="/wardrobe" [queryParams]="{ availability: 'Available' }"
+    >Available</a
+  >
+  <a class="text-link" routerLink="/wardrobe" [queryParams]="{ availability: 'Laundry' }"
+    >In laundry</a
+  >
+  <a class="text-link" routerLink="/wardrobe/statistics">Wear statistics</a>
+</nav>
 <form #filterForm class="filter-panel" (submit)="filter($event)" aria-label="Filter wardrobe">
   <div class="search-field field">
     <label for="search">Find a piece</label
@@ -85,6 +97,10 @@
         ><input name="includeArchived" type="checkbox" [checked]="query().includeArchived" />Include
         archived pieces</label
       >
+      <label class="check-label">
+        <input name="favouritesOnly" type="checkbox" [checked]="query().favouritesOnly" /> Only
+        favourites
+      </label>
     </div>
   </details>
   <div class="actions">
@@ -92,6 +108,12 @@
     ><button class="quiet" type="button" (click)="reset()">Clear filters</button>
   </div>
 </form>
+@if (laundryMessage()) {
+  <p class="operation-message" role="status">{{ laundryMessage() }}</p>
+}
+@if (laundryError()) {
+  <p class="notice error" role="alert">{{ laundryError() }}</p>
+}
 <div role="status" aria-live="polite" class="result-summary">
   @if (loading()) {
     Loading your wardrobe…
@@ -109,9 +131,35 @@
 }
 @if (result(); as result) {
   @if (result.items.length) {
+    @if (laundryAction(); as action) {
+      <div class="actions">
+        <button
+          type="button"
+          class="quiet"
+          (click)="saveLaundry()"
+          [disabled]="!selected().size || laundryBusy()"
+        >
+          {{ action === 'send' ? 'Move selected to laundry' : 'Mark selected as available' }}
+        </button>
+        <span role="status">{{ selected().size }} selected</span>
+      </div>
+    }
     <div class="wardrobe-grid">
       @for (item of result.items; track item.id) {
-        <app-garment-card [item]="item" />
+        <div>
+          <app-garment-card [item]="item" />
+          @if (laundryAction()) {
+            <label class="check-label laundry-choice">
+              <input
+                type="checkbox"
+                [checked]="selected().has(item.id)"
+                [disabled]="laundryBusy()"
+                (change)="selectLaundry(item.id, $event)"
+              />
+              Select <span class="sr-only">{{ item.name }}</span>
+            </label>
+          }
+        </div>
       }
     </div>
   } @else {

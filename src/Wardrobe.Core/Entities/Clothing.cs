@@ -16,6 +16,7 @@ public sealed class ClothingItem : IOwnedEntity, IVersionedEntity
     public List<Season> Seasons { get; set; } = [Season.Unknown];
     public Warmth Warmth { get; set; } = Warmth.Unknown;
     public Availability Availability { get; set; } = Availability.Available;
+    public bool IsFavourite { get; set; }
     public ReviewState ReviewState { get; set; } = ReviewState.Draft;
     public string? Notes { get; set; }
     public long? PurchasePriceMinor { get; set; }

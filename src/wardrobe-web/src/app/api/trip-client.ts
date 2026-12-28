@@ -35,12 +35,12 @@ export class TripClient {
       this.http.patch<TripDetail>(this.path(id), request, this.headers(token)),
     );
   }
-  generate(id: string, expectedVersion: number) {
+  generate(id: string, expectedVersion: number, weatherContextId?: string) {
     return this.write(
       (token) =>
         this.http.post<TripDetail>(
           this.path(id) + '/generate',
-          { expectedVersion },
+          { expectedVersion, weatherContextId },
           this.headers(token),
         ),
       145000,

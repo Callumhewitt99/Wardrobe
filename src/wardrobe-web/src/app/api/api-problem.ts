@@ -45,6 +45,10 @@ export function apiProblem(
     invalid_owner_preferences:
       'Enter a display name, valid time zone and three-letter currency code.',
     invalid_time_zone: 'Use a time zone ID supported by the host, such as Europe/London.',
+    invalid_laundry_selection: 'Choose distinct garments from the current page.',
+    invalid_laundry_state:
+      'One or more garments changed. Reload and select eligible garments again.',
+    invalid_weather_location: 'Use a destination or city name of 2–160 characters.',
     job_not_retryable: 'This job is already pending, running, or complete. Refresh its status.',
     job_already_queued: 'This operation is already queued. Refresh its status.',
     vision_disabled: 'Recognition is disabled. You can enter and approve details manually.',

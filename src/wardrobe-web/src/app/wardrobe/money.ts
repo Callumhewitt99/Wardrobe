@@ -6,7 +6,7 @@ export function currencyDigits(currency: string): number {
       .maximumFractionDigits ?? 2
   );
 }
-export function priceText(minor: number | null, currency: string): string {
+export function priceText(minor: number | string | null, currency: string): string {
   if (minor === null) return '';
   const digits = currencyDigits(currency);
   const raw = String(minor).padStart(digits + 1, '0');

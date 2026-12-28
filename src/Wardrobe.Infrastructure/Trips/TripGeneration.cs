@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Wardrobe.Application.Contracts;
 using Wardrobe.Application.Styling;
 using Wardrobe.Application.Trips;
+using Wardrobe.Application.Weather;
 using Wardrobe.Core.Entities;
 using Wardrobe.Infrastructure.Persistence;
 using Wardrobe.Infrastructure.Styling;
@@ -11,19 +12,19 @@ namespace Wardrobe.Infrastructure.Trips;
 public sealed record TripPlanningOptions(bool AllowCloudTripPlanning);
 
 public sealed class TripGeneration(WardrobeDbContext database, ITripCatalog catalog, IStylistProvider provider,
-    StylistLimits limits, TripPlanningOptions options, TimeProvider timeProvider) : ITripGeneration
+    StylistLimits limits, TripPlanningOptions options, IWeatherContext weatherContext, TimeProvider timeProvider) : ITripGeneration
 {
     private const int MaxProviderCalls = 4;
     private static readonly TimeSpan GenerationBudget = TimeSpan.FromSeconds(115);
 
-    public async Task<TripDetail> GenerateAsync(Guid id, long expectedVersion, CancellationToken cancellationToken)
+    public async Task<TripDetail> GenerateAsync(Guid id, GenerateTripRequest request, CancellationToken cancellationToken)
     {
-        if (expectedVersion < 1) throw OutfitCatalog.Invalid("Supply the current trip version.");
+        if (request.ExpectedVersion < 1) throw OutfitCatalog.Invalid("Supply the current trip version.");
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         deadline.CancelAfter(GenerationBudget);
         try
         {
-            await GenerateAndSaveAsync(id, expectedVersion, deadline.Token);
+            await GenerateAndSaveAsync(id, request, deadline.Token);
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -32,8 +33,9 @@ public sealed class TripGeneration(WardrobeDbContext database, ITripCatalog cata
         return await catalog.GetAsync(id, cancellationToken);
     }
 
-    private async Task GenerateAndSaveAsync(Guid id, long expectedVersion, CancellationToken token)
+    private async Task GenerateAndSaveAsync(Guid id, GenerateTripRequest generation, CancellationToken token)
     {
+        var expectedVersion = generation.ExpectedVersion;
         var trip = await database.Trips.AsNoTracking().SingleOrDefaultAsync(trip => trip.Id == id, token)
             ?? throw OutfitCatalog.NotFound();
         ConcurrencyConflictException.RequireVersion(trip.Version, expectedVersion);
@@ -49,7 +51,14 @@ public sealed class TripGeneration(WardrobeDbContext database, ITripCatalog cata
             ConcurrencyConflictException.RequireVersion(current, expectedVersion);
             throw new TripException(422, "trip_days_incomplete", "The trip's saved days do not match its dates.");
         }
-        var slots = TripPlanRules.Slots(rows.Select(day => TripState.Input(day, dayStyles.GetValueOrDefault(day.Date))));
+        var days = rows.Select(day => TripState.Input(day, dayStyles.GetValueOrDefault(day.Date))).ToArray();
+        var resolved = generation.WeatherContextId is Guid contextId
+            ? weatherContext.FindForTrip(contextId, trip.Destination, trip.StartDate, trip.EndDate, trip.OwnerId) : null;
+        var lookup = resolved?.Days.ToDictionary(day => day.Date, day => day.Weather);
+        var slots = TripPlanRules.Slots(days.Select(day => day with
+        {
+            Weather = day.Weather ?? lookup?.GetValueOrDefault(day.Date)
+        }));
         var owner = await database.Owners.AsNoTracking().Select(row => new
         {
             row.DefaultDressPreference, row.PreferredColours, row.DislikedColours
@@ -66,6 +75,14 @@ public sealed class TripGeneration(WardrobeDbContext database, ITripCatalog cata
         var used = new Dictionary<Guid, int>();
         var outfits = new List<PlannedOutfit>(slots.Count);
         var warnings = new List<string>();
+        if (generation.WeatherContextId.HasValue && resolved is null)
+            warnings.Add("The selected forecast was unavailable or expired. Manual weather and unknown conditions were used.");
+        if (resolved is not null && days.Any(day => day.Weather is null && lookup!.GetValueOrDefault(day.Date) is not null))
+        {
+            warnings.Add($"Planning used {resolved.Source} weather retrieved at {resolved.RetrievedUtc:u} for covered days without manual weather.");
+            if (days.Any(day => day.Weather is null && lookup!.GetValueOrDefault(day.Date) is null))
+                warnings.Add("Some days were outside forecast coverage and were planned with unknown weather.");
+        }
         var allowReuse = settings.Preferences.AllowClothingReuse;
         var missingOuterwear = false;
 
@@ -134,11 +151,11 @@ public sealed class TripGeneration(WardrobeDbContext database, ITripCatalog cata
         if (outfits.Select(outfit => OutfitRules.CombinationKey(outfit.Items)).Distinct().Count() < outfits.Count)
             warnings.Add("Some outfits repeat with the available wardrobe and reuse preferences.");
         if (missingOuterwear)
-            warnings.Add("Some outfits lack a suitable outer layer for the entered conditions.");
+            warnings.Add("Some outfits lack a suitable outer layer for the available weather information.");
         if (slots.Any(slot => slot.Weather?.Precipitation is Precipitation.Rain or Precipitation.Snow or Precipitation.Mixed))
             warnings.Add("Check water resistance for wet conditions. Garment details do not establish it.");
-        if (slots.Any(slot => slot.Weather is not null))
-            warnings.Add("Weather guidance uses the conditions you entered.");
+        if (days.Any(day => day.Weather is not null))
+            warnings.Add("Saved manual weather took precedence on the days you entered it.");
         if (providerOutfits > 0 && providerOutfits < outfits.Count)
             warnings.Add("The plan combines provider suggestions with local outfit selection.");
         if (providerOutfits > 0 && status.Source == StylistSource.Fake)

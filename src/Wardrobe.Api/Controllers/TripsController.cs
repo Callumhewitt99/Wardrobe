@@ -51,8 +51,8 @@ public sealed class TripsController(ITripCatalog trips, ITripGeneration planning
     [ProducesResponseType<TripDetail>(StatusCodes.Status200OK)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status422UnprocessableEntity)]
-    public Task<TripDetail> Generate(Guid id, ExpectedVersionRequest request, CancellationToken cancellationToken) =>
-        planning.GenerateAsync(id, request.ExpectedVersion, cancellationToken);
+    public Task<TripDetail> Generate(Guid id, GenerateTripRequest request, CancellationToken cancellationToken) =>
+        planning.GenerateAsync(id, request, cancellationToken);
 
     [HttpPost("{id:guid}/packing")]
     [RequestSizeLimit(4096)]

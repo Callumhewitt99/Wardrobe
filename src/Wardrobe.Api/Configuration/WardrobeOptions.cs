@@ -2,6 +2,7 @@ using Wardrobe.Application.Providers;
 using Wardrobe.Application.Recognition;
 using Wardrobe.Application.Security;
 using Wardrobe.Application.Styling;
+using Wardrobe.Application.Weather;
 using Wardrobe.Infrastructure.Storage;
 using Wardrobe.Infrastructure.Styling;
 
@@ -23,10 +24,12 @@ public sealed record WardrobeOptions
     public required StylistLimits StylistLimits { get; init; }
     public required StylistProviderOptions Stylist { get; init; }
     public required bool AllowCloudTripPlanning { get; init; }
+    public required WeatherOptions Weather { get; init; }
 
     public static WardrobeOptions Read(IConfiguration config, IWebHostEnvironment environment)
     {
         var hourlyProviderLimit = ReadInteger("WARDROBE_MAX_PROVIDER_CALLS_PER_HOUR", 20, 1, 1000);
+        var weatherMode = ReadMode("WARDROBE_WEATHER_MODE", WeatherMode.Manual);
         var options = new WardrobeOptions
         {
             DataRoot = Path.GetFullPath(Value("WARDROBE_DATA_ROOT", "./data"), environment.ContentRootPath),
@@ -36,7 +39,9 @@ public sealed record WardrobeOptions
             Providers = new ProviderModes(
                 ReadMode("WARDROBE_AI_MODE", AiMode.Disabled),
                 ReadMode("WARDROBE_BACKGROUND_MODE", BackgroundMode.Disabled),
-                ReadMode("WARDROBE_WEATHER_MODE", WeatherMode.Manual)),
+                weatherMode),
+            Weather = new WeatherOptions(weatherMode, ReadBoolean("WARDROBE_ALLOW_WEATHER_LOOKUP", false),
+                TimeSpan.FromMinutes(ReadInteger("WARDROBE_WEATHER_CACHE_MINUTES", 30, 5, 120))),
             MaxUploadMiB = ReadInteger("WARDROBE_MAX_UPLOAD_MIB", 15, 1, 15),
             MaxImageMegapixels = ReadInteger("WARDROBE_MAX_IMAGE_MEGAPIXELS", 25, 1, 25),
             JobMaxAttempts = ReadInteger("WARDROBE_JOB_MAX_ATTEMPTS", 3, 1, 3),

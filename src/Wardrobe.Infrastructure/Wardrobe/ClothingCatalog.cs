@@ -37,6 +37,7 @@ public sealed class ClothingCatalog(
                 """).AsNoTracking();
         }
         if (!query.IncludeArchived) rows = rows.Where(row => row.ArchivedUtc == null);
+        if (query.FavouritesOnly) rows = rows.Where(row => row.IsFavourite);
         if (query.Category is ClothingCategory category) { Check(category); rows = rows.Where(row => row.Category == category); }
         if (query.Colour is Colour colour) { Check(colour); rows = rows.Where(row => row.PrimaryColour == colour || row.SecondaryColour == colour); }
         if (query.Formality is Formality formality) { Check(formality); rows = rows.Where(row => row.Formality == formality); }
@@ -60,7 +61,7 @@ public sealed class ClothingCatalog(
             var image = images.FirstOrDefault(candidate => candidate.ItemId == row.Id && candidate.Kind == ImageKind.Thumbnail)
                 ?? images.FirstOrDefault(candidate => candidate.ItemId == row.Id && candidate.Kind == ImageKind.Original);
             return new ClothingSummary(row.Id, row.Name, row.Category, row.PrimaryColour, row.Formality,
-                row.Availability, row.ReviewState, image is null ? null : ImageUrl(image.Id), row.Version);
+                row.Availability, row.ReviewState, image is null ? null : ImageUrl(image.Id), row.Version, row.IsFavourite);
         }).ToArray(), query.Page, query.PageSize, count);
     }
 
@@ -79,7 +80,7 @@ public sealed class ClothingCatalog(
             item.Material, item.PrimaryColour, item.SecondaryColour, item.Formality, item.Seasons.ToArray(), item.Warmth,
             item.Availability, item.ReviewState, item.Notes, item.PurchasePriceMinor, item.CurrencyCode, item.CreatedUtc,
             item.UpdatedUtc, item.ArchivedUtc, item.Version, images, jobs,
-            suggestions.Select(row => SuggestionViews.Summary(row, item.Version)).ToArray());
+            suggestions.Select(row => SuggestionViews.Summary(row, item.Version)).ToArray(), item.IsFavourite);
     }
 
     public async Task<ClothingDetail> EditAsync(Guid itemId, ClothingPatch patch, bool approve, CancellationToken cancellationToken)
@@ -102,6 +103,48 @@ public sealed class ClothingCatalog(
         database.Entry(item).Property(row => row.UpdatedUtc).IsModified = true;
         await database.SaveChangesAsync(cancellationToken);
         return await GetAsync(itemId, cancellationToken);
+    }
+
+    public async Task<ClothingDetail> SetFavouriteAsync(Guid itemId, FavouriteUpdate request, CancellationToken cancellationToken)
+    {
+        RequireOwner();
+        var item = await database.ClothingItems.SingleOrDefaultAsync(row => row.Id == itemId, cancellationToken)
+            ?? throw NotFound();
+        ConcurrencyConflictException.RequireVersion(item.Version, request.ExpectedVersion);
+        if (item.IsFavourite != request.IsFavourite)
+        {
+            item.IsFavourite = request.IsFavourite;
+            await database.SaveChangesAsync(cancellationToken);
+        }
+        return await GetAsync(itemId, cancellationToken);
+    }
+
+    public async Task SetLaundryAsync(LaundryUpdate request, CancellationToken cancellationToken)
+    {
+        RequireOwner();
+        if (request.Items is not { Count: >= 1 and <= 50 } ||
+            request.Items.Any(item => item is null || item.Id == Guid.Empty || item.ExpectedVersion < 1) ||
+            request.Items.Select(item => item.Id).Distinct().Count() != request.Items.Count)
+            throw new WardrobeRequestException(400, "invalid_laundry_selection", "Select 1–50 distinct garments with current versions.");
+
+        var ids = request.Items.Select(item => item.Id).ToArray();
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
+        var items = await database.ClothingItems.Where(item => ids.Contains(item.Id))
+            .ToDictionaryAsync(item => item.Id, cancellationToken);
+        if (items.Count != ids.Length) throw NotFound();
+        var target = request.InLaundry ? Availability.Laundry : Availability.Available;
+        var source = request.InLaundry ? Availability.Available : Availability.Laundry;
+
+        foreach (var selection in request.Items)
+        {
+            var item = items[selection.Id];
+            ConcurrencyConflictException.RequireVersion(item.Version, selection.ExpectedVersion);
+            if (item.ArchivedUtc is not null || item.Availability != source)
+                throw new WardrobeRequestException(409, "invalid_laundry_state", "Reload and select garments eligible for this laundry change.");
+            item.Availability = target;
+        }
+        await database.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<JobSummary>> JobsAsync(Guid itemId, CancellationToken cancellationToken)

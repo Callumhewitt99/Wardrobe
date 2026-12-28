@@ -27,6 +27,13 @@ export const routes: Routes = [
     title: 'Threadkeep · Add clothing',
   },
   {
+    path: 'wardrobe/statistics',
+    canActivate: [ownerGuard],
+    loadComponent: () =>
+      import('./wardrobe/wardrobe-statistics').then((module) => module.WardrobeStatistics),
+    title: 'Threadkeep · Wear statistics',
+  },
+  {
     path: 'wardrobe/:id',
     canActivate: [ownerGuard],
     canDeactivate: [unsavedGuard],

@@ -71,6 +71,7 @@ export interface ClothingSummary {
   reviewState: ReviewState;
   thumbnailUrl: string | null;
   version: number;
+  isFavourite: boolean;
 }
 export interface ImageSummary {
   id: string;
@@ -147,6 +148,7 @@ export interface ClothingSuggestion {
 }
 export interface ClothingDetail extends EditableFields {
   id: string;
+  isFavourite: boolean;
   reviewState: ReviewState;
   createdUtc: string;
   updatedUtc: string;
@@ -166,6 +168,7 @@ export interface ClothingQuery {
   availability?: Availability;
   reviewState?: ReviewState;
   includeArchived?: boolean;
+  favouritesOnly?: boolean;
   page?: number;
   pageSize?: number;
 }

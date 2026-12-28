@@ -56,6 +56,35 @@ export class WardrobeClient {
       expectedVersion,
     }).pipe(map((detail) => this.safeNumbers(detail)));
   }
+  favourite(id: string, expectedVersion: number, isFavourite: boolean) {
+    return this.csrf
+      .protect((token) =>
+        this.http.patch<ClothingDetail>(
+          this.path(id) + '/favourite',
+          { expectedVersion, isFavourite },
+          {
+            headers: { 'X-XSRF-TOKEN': token },
+          },
+        ),
+      )
+      .pipe(
+        timeout(20000),
+        map((detail) => this.safeNumbers(detail)),
+      );
+  }
+  laundry(inLaundry: boolean, items: readonly { id: string; expectedVersion: number }[]) {
+    return this.csrf
+      .protect((token) =>
+        this.http.patch<void>(
+          '/api/v1/clothes/laundry',
+          { inLaundry, items },
+          {
+            headers: { 'X-XSRF-TOKEN': token },
+          },
+        ),
+      )
+      .pipe(timeout(20000));
+  }
   retry(id: string, operation: JobOperation) {
     return this.post<JobSummary>(this.path(id) + '/jobs/retry', { operation });
   }

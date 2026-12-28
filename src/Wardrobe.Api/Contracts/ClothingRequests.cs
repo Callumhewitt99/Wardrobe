@@ -14,11 +14,12 @@ public sealed class ClothingQueryRequest
     public Availability? Availability { get; init; }
     public ReviewState? ReviewState { get; init; }
     public bool IncludeArchived { get; init; }
+    public bool FavouritesOnly { get; init; }
     [Range(1, 1_000_000)] public int Page { get; init; } = 1;
     [Range(1, 100)] public int PageSize { get; init; } = 24;
 
     public ClothingQuery ToQuery() => new(Search, Category, Colour, Formality, Season,
-        Availability, ReviewState, IncludeArchived, Page, PageSize);
+        Availability, ReviewState, IncludeArchived, Page, PageSize, FavouritesOnly);
 }
 
 public sealed class UploadClothingRequest

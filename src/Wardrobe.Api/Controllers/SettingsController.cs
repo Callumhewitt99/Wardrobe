@@ -6,6 +6,7 @@ using Wardrobe.Application.Providers;
 using Wardrobe.Application.Recognition;
 using Wardrobe.Application.Security;
 using Wardrobe.Application.Styling;
+using Wardrobe.Application.Weather;
 
 namespace Wardrobe.Api.Controllers;
 
@@ -17,7 +18,7 @@ public sealed record SettingsView(OwnerPreferences Profile, IReadOnlyList<Provid
 [Route("api/v1/settings")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class SettingsController(IOwnerPreferences preferences, IClothingVisionProvider vision, IStylistProvider stylist,
-    IBackgroundRemovalProcessor background, WardrobeOptions options) : ControllerBase
+    IBackgroundRemovalProcessor background, IWeatherContext weather, WardrobeOptions options) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType<SettingsView>(StatusCodes.Status200OK)]
@@ -39,6 +40,7 @@ public sealed class SettingsController(IOwnerPreferences preferences, IClothingV
             options.Providers.Ai == AiMode.Real && visionStatus.SendsPhotos ? "Cloud" : "Fake";
         var textMode = !outfitStatus.IsAvailable ? "RuleBased" : outfitStatus.Source == StylistSource.AI ? "Cloud" : "Fake";
         var tripMode = textMode == "Cloud" && !options.AllowCloudTripPlanning ? "RuleBased" : textMode;
+        var weatherStatus = weather.Status;
         return
         [
             new("Recognition", aiMode, visionMode, options.Vision.AllowCloudPhotos, visionStatus.SafeMessage ??
@@ -61,8 +63,13 @@ public sealed class SettingsController(IOwnerPreferences preferences, IClothingV
                 background.IsAvailable ? "Local" : "Unavailable", null,
                 background.IsAvailable ? "The local image processor is available." :
                     "Originals and thumbnails are available. True background removal is currently unavailable."),
-            new("Weather", options.Providers.Weather.ToString(), "Manual", null,
-                "Enter weather yourself. This release does not contact a weather service.")
+            new("Weather", weatherStatus.ConfiguredMode.ToString(), weatherStatus.ActiveMode.ToString(),
+                weatherStatus.HostConsent, weatherStatus.ActiveMode switch
+                {
+                    WeatherMode.OpenMeteo => "A forecast lookup sends the saved destination name, then place coordinates and covered dates to Open-Meteo.",
+                    WeatherMode.Fake => "The development adapter supplies labelled fixture weather locally.",
+                    _ => "Manual weather is available. The app is configured to make no external forecast requests."
+                })
         ];
     }
 }

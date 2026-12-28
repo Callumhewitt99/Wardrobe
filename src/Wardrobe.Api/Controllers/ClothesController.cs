@@ -58,6 +58,21 @@ public sealed class ClothesController(IClothingCatalog catalog, IClothingUpload 
     public Task<ClothingDetail> Approve(Guid id, EditClothingRequest request, CancellationToken cancellationToken) =>
         catalog.EditAsync(id, request.ToPatch(), true, cancellationToken);
 
+    [HttpPatch("{id:guid}/favourite")]
+    [RequestSizeLimit(2048)]
+    [ProducesResponseType<ClothingDetail>(StatusCodes.Status200OK)]
+    public Task<ClothingDetail> SetFavourite(Guid id, FavouriteUpdate request, CancellationToken cancellationToken) =>
+        catalog.SetFavouriteAsync(id, request, cancellationToken);
+
+    [HttpPatch("laundry")]
+    [RequestSizeLimit(8192)]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> SetLaundry(LaundryUpdate request, CancellationToken cancellationToken)
+    {
+        await catalog.SetLaundryAsync(request, cancellationToken);
+        return NoContent();
+    }
+
     [HttpPost("{id:guid}/archive")]
     [ProducesResponseType<ClothingDetail>(StatusCodes.Status200OK)]
     public Task<ClothingDetail> Archive(Guid id, ExpectedVersionRequest request, CancellationToken cancellationToken) =>

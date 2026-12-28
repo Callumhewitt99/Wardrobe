@@ -1,6 +1,6 @@
 # Local hosting and private owner setup
 
-WP-00 through WP-08 are accepted. WP-09 prepares same-origin hosting, local recovery, and the settings interface. The target Windows PC and iPhone still need owner verification. [Release readiness](release-readiness.md)
+WP-00 through WP-09 are accepted. The release record retains deferred target Windows and iPhone verification. WP-10 adds an optional weather configuration and a favourites field in the wardrobe schema. [Implementation status](IMPLEMENTATION_STATUS.md)
 
 ## Run locally
 
@@ -20,7 +20,7 @@ Stop the app and other writers before backing up or restoring. Backup creates a 
 
 ## Provider consent
 
-Default settings keep recognition and styling disabled, trips rule-based with manual weather, and background removal unavailable. The authenticated Settings page shows the active modes and the host’s independent photo, styling and trip consent flags. Change consent and provider values through protected host configuration and restart. Keep provider secrets out of browser settings and request logs.
+Default settings keep recognition and styling disabled, trips rule-based with manual weather, and background removal unavailable. Settings shows the active modes and the host’s independent photo, styling, trip and weather consent flags. Change consent and provider values through protected host configuration and restart. Keep provider secrets out of browser settings and request logs. [Optional forecast configuration](wardrobe-enhancements.md#optional-trip-weather)
 
 Read each disclosure before opting in. Photo recognition can send sanitized garment pixels to OpenAI. Styling and trip planning can send bounded structured text. Provider charges and retention may apply, and the shared hourly request limit is separate from provider billing controls. [Photo recognition privacy](recognition-and-review.md) · [Stylist privacy](stylist-and-outfits.md) · [Trip privacy](trip-planning.md)
 

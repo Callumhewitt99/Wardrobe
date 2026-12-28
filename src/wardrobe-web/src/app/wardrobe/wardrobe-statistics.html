@@ -1,0 +1,82 @@
+<a class="back-link" routerLink="/wardrobe">← Wardrobe</a>
+<header class="page-heading">
+  <div>
+    <h1>Wear statistics</h1>
+    <p class="introduction">Logged wears and cost per wear for each garment.</p>
+  </div>
+</header>
+<label class="check-label">
+  <input
+    type="checkbox"
+    [checked]="includeArchived()"
+    [disabled]="loading()"
+    (change)="toggleArchived($event)"
+  />
+  Include archived pieces
+</label>
+@if (loading()) {
+  <p class="loading-state" role="status">Loading wear statistics…</p>
+}
+@if (error()) {
+  <div class="notice error" role="alert">
+    <p>{{ error() }}</p>
+    <button class="quiet" type="button" (click)="load(1)">Reload statistics</button>
+  </div>
+}
+@if (result(); as result) {
+  @if (result.items.length) {
+    <div class="usage-list">
+      @for (item of result.items; track item.id) {
+        <article class="simple-panel usage-item">
+          <h2>
+            <a [routerLink]="['/wardrobe', item.id]">{{ item.name }}</a>
+            @if (item.isArchived) {
+              <span class="status-chip">Archived</span>
+            }
+          </h2>
+          <dl>
+            <div>
+              <dt>Wears</dt>
+              <dd>{{ item.wearCount }}</dd>
+            </div>
+            <div>
+              <dt>Purchase price</dt>
+              <dd>{{ amount(item.purchasePriceMinor, item.currencyCode) }}</dd>
+            </div>
+            <div>
+              <dt>Cost per wear</dt>
+              <dd>
+                @if (item.costPerWearMinor !== null) {
+                  {{ amount(item.costPerWearMinor, item.currencyCode) }}
+                } @else {
+                  {{ item.wearCount === 0 ? 'No logged wears' : 'Price unavailable' }}
+                }
+              </dd>
+            </div>
+          </dl>
+        </article>
+      }
+    </div>
+  } @else {
+    <p class="empty-state">No garments on this page.</p>
+  }
+  <nav class="pagination" aria-label="Statistics pages">
+    <button
+      class="quiet"
+      type="button"
+      [disabled]="result.page <= 1"
+      (click)="load(result.page - 1)"
+    >
+      ← Previous
+    </button>
+    <span>Page {{ result.page }}</span>
+    <button
+      class="quiet"
+      type="button"
+      [disabled]="result.page * result.pageSize >= result.totalCount || result.page >= 1000000"
+      (click)="load(result.page + 1)"
+    >
+      Next →
+    </button>
+  </nav>
+}

@@ -1,6 +1,6 @@
 # WP-09 release readiness
 
-The local release source is on wp-09-local-release. Release verification is pending on the target Windows PC and iPhone. [Implementation status](IMPLEMENTATION_STATUS.md)
+The owner accepted the WP-09 package. Target Windows PC and iPhone verification remains pending. [Implementation status](IMPLEMENTATION_STATUS.md)
 
 ## Dependency review
 
@@ -31,4 +31,3 @@ On the target PC record hardware, OS, release and configuration, dataset size, t
 - The required automated suite, runnable performance fixture, owner PC setup and recovery rehearsal, and actual iPhone review remain outstanding. Builds and tests were excluded from the implementation session.
 - WR-04 still needs true background removal for the supported fixture images. The UI and Settings disclose the unavailable mode. Original and thumbnail access remain available.
 - Earlier schemas require separate compatibility work where applicable. Owner setup creates a fresh database, and restore accepts the exact compatible schema. Earlier package acceptance did not exercise these release gates.
-- WP-10 requires an accepted WP-09 release.

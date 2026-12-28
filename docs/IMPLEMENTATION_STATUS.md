@@ -1,8 +1,8 @@
 # Implementation status
 
 Last updated: 2026-12-28
-Target release: P0
-Active branch: wp-09-local-release, based on accepted WP-08 commit a69b20a
+Target release: P1
+Active branch: wp-10-wardrobe-enhancements, based on accepted WP-09 commit 7adbeb4
 
 | Package | Status | Owner/branch | Evidence / blocker |
 |---|---|---|---|
@@ -15,11 +15,28 @@ Active branch: wp-09-local-release, based on accepted WP-08 commit a69b20a
 | WP-06 | Accepted and committed | wp-06-stylist-frontend | Commit 1fa74ec. Build and browser verification remain deferred. |
 | WP-07 | Accepted and committed | wp-07-trip-planner | Commit 667bee7. Runtime verification remains deferred. |
 | WP-08 | Accepted and committed | wp-08-trip-frontend | Owner accepted the trip and packing screens. Commit a69b20a. |
-| WP-09 | Accepted by owner | wp-09-local-release | Owner accepted the package and authorized WP-10. Deferred release checks remain recorded below. |
-| WP-10 | Authorized | — | Begin on a new branch after committing WP-09. |
-| WP-11 | Not started | — | Requires accepted P0 release and separate approval. |
+| WP-09 | Accepted and committed | wp-09-local-release | Commit 7adbeb4. Deferred release checks remain recorded below. |
+| WP-10 | Accepted by owner | wp-10-wardrobe-enhancements | The P1 schema requirement and deferred checks remain recorded below. |
+| WP-11 | Authorized | — | Begin P2 exploration after committing WP-10. |
 
-## WP-09 handoff
+## WP-10 handoff
+
+- The owner accepted WP-09, committed as 7adbeb4. The owner accepted WP-10 and requested its commit and a new WP-11 branch.
+- Added versioned garment favourites and a favourites filter. Available and Laundry views support batch state changes, with owner and version checks and all-or-nothing updates.
+- Wear statistics count immutable wear-event garment snapshots. Cost per wear uses per-garment minor units and currency, rounds half up, and stays unavailable until a price and logged wear exist.
+- Trip weather supports separate host opt-in, a deterministic development mode, location choices, bounded caching and refresh, coverage and attribution. Only an explicit lookup can make external weather requests. Generation can use a selected fresh matching forecast for days without manual weather.
+- The P1 model adds an IsFavourite column defaulting false. Existing WP-09 data and backups need a schema-compatible release or separately handled compatibility work. The owner excluded builds, tests and migrations. Live weather, T15, full browser flows, and database behavior await verification. [Usage and compatibility](wardrobe-enhancements.md) · [ADR 0014](decisions/0014-wp10-wardrobe-and-weather.md)
+
+## WP-10 verification
+
+| Check | Result |
+|---|---|
+| Accepted WP-09 Git and secret hygiene | Staged whitespace and redacted Gitleaks scan passed before commit 7adbeb4. The new branch started clean. |
+| Source integrity | Parsed 93 C# syntax trees, 6 XML files, 18 JSON files and 43 TypeScript files. Resolved relative browser imports and resource paths. The specification SHA-256 remains unchanged. |
+| Angular lint, Prettier, whitespace, and secret scan | Passed. The redacted Gitleaks scan reported no leaks. |
+| Builds, tests, schema upgrades, SQLite operations, app startup, browser flows, CI, and live provider calls | Deferred. |
+
+## Accepted WP-09 handoff
 
 - Committed accepted WP-08 as a69b20a and opened wp-09-local-release. The owner accepted WP-09 and requested its commit and a new WP-10 branch.
 - Added offline backup and restore for SQLite and referenced images. Restores check the manifest, hashes, references and exact schema, use a new private directory, and require a local password reset before startup. Backups clear sessions and password verifiers from the copy and omit key rings and raw staging. The operation lock coordinates current app and owner commands. [Recovery guide](backup-and-restore.md)
