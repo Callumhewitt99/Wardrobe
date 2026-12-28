@@ -66,6 +66,10 @@ public sealed class ClothingSuggestion : IOwnedEntity
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid OwnerId { get; set; }
     public Guid ItemId { get; set; }
+    public Guid JobId { get; set; }
+    public Guid GenerationId { get; set; }
+    public long BaseItemVersion { get; set; }
+    public SuggestionReviewStatus ReviewStatus { get; set; } = SuggestionReviewStatus.Pending;
     public required string Source { get; set; }
     public int SchemaVersion { get; set; } = 1;
     public required string SuggestedFieldsJson { get; set; }

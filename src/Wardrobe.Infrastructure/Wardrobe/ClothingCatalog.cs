@@ -1,17 +1,21 @@
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Wardrobe.Application.Contracts;
 using Wardrobe.Application.Images;
+using Wardrobe.Application.Recognition;
 using Wardrobe.Application.Security;
 using Wardrobe.Application.Wardrobe;
 using Wardrobe.Core.Entities;
 using Wardrobe.Infrastructure.Images;
 using Wardrobe.Infrastructure.Persistence;
+using Wardrobe.Infrastructure.Recognition;
 
 namespace Wardrobe.Infrastructure.Wardrobe;
 
 public sealed class ClothingCatalog(
     WardrobeDbContext database, ICurrentOwner currentOwner, PrivateAssetStore assets,
-    IBackgroundRemovalProcessor backgroundRemoval, WardrobeMediaOptions options, TimeProvider timeProvider) : IClothingCatalog
+    IBackgroundRemovalProcessor backgroundRemoval, IClothingVisionProvider vision,
+    WardrobeMediaOptions options, TimeProvider timeProvider) : IClothingCatalog
 {
     public async Task<PagedResponse<ClothingSummary>> ListAsync(ClothingQuery query, CancellationToken cancellationToken)
     {
@@ -69,10 +73,13 @@ public sealed class ClothingCatalog(
             .OrderBy(row => row.Kind).Select(row => new ImageSummary(row.Id, row.Kind, ImageUrl(row.Id),
                 row.MimeType, row.Width, row.Height, row.ByteCount)).ToListAsync(cancellationToken);
         var jobs = await JobsForItemAsync(itemId, cancellationToken);
+        var suggestions = await database.ClothingSuggestions.AsNoTracking().Where(row => row.ItemId == itemId)
+            .OrderByDescending(row => row.CreatedUtc).ThenByDescending(row => row.Id).Take(20).ToListAsync(cancellationToken);
         return new ClothingDetail(item.Id, item.Name, item.Category, item.Subcategory, item.Brand, item.SizeLabel,
             item.Material, item.PrimaryColour, item.SecondaryColour, item.Formality, item.Seasons.ToArray(), item.Warmth,
             item.Availability, item.ReviewState, item.Notes, item.PurchasePriceMinor, item.CurrencyCode, item.CreatedUtc,
-            item.UpdatedUtc, item.ArchivedUtc, item.Version, images, jobs);
+            item.UpdatedUtc, item.ArchivedUtc, item.Version, images, jobs,
+            suggestions.Select(row => SuggestionViews.Summary(row, item.Version)).ToArray());
     }
 
     public async Task<ClothingDetail> EditAsync(Guid itemId, ClothingPatch patch, bool approve, CancellationToken cancellationToken)
@@ -109,14 +116,24 @@ public sealed class ClothingCatalog(
         RequireOwner();
         if (!await database.ClothingItems.AnyAsync(row => row.Id == itemId, cancellationToken)) throw NotFound();
         if (!Enum.IsDefined(operation)) throw InvalidFilter();
-        if (operation == ProcessingOperation.Tagging)
-            throw new WardrobeRequestException(503, "tagging_unavailable", "Clothing recognition is not available in this package. Review metadata manually.");
+        if (operation == ProcessingOperation.Tagging && !vision.Status.IsAvailable)
+            throw new WardrobeRequestException(503, vision.Status.UnavailableCode!, vision.Status.SafeMessage!);
         if (operation == ProcessingOperation.BackgroundRemoval && !backgroundRemoval.IsAvailable)
             throw new WardrobeRequestException(503, backgroundRemoval.UnavailableCode,
                 "Background removal is unavailable. The original remains viewable.");
-        var job = await database.ProcessingJobs.SingleOrDefaultAsync(row => row.ItemId == itemId && row.Operation == operation, cancellationToken)
-            ?? throw NotFound();
-        if (job.Status is not (ProcessingStatus.Failed or ProcessingStatus.Cancelled))
+        var job = await database.ProcessingJobs.SingleOrDefaultAsync(row => row.ItemId == itemId && row.Operation == operation, cancellationToken);
+        if (job is null && operation == ProcessingOperation.Tagging)
+        {
+            job = new ProcessingJob
+            {
+                OwnerId = currentOwner.OwnerId!.Value, ItemId = itemId, Operation = operation,
+                MaxAttempts = options.MaxJobAttempts, NextAttemptUtc = timeProvider.GetUtcNow().UtcDateTime
+            };
+            database.ProcessingJobs.Add(job);
+        }
+        else if (job is null) throw NotFound();
+        else if (job.Status is not (ProcessingStatus.Failed or ProcessingStatus.Cancelled) &&
+                 !(operation == ProcessingOperation.Tagging && job.Status == ProcessingStatus.Succeeded))
             throw new WardrobeRequestException(409, "job_not_retryable", "Only a failed or cancelled operation can be retried.");
         job.Status = ProcessingStatus.Pending;
         job.AttemptCount = 0;
@@ -127,7 +144,11 @@ public sealed class ClothingCatalog(
         job.LeaseToken = null;
         job.ErrorCode = null;
         job.SafeErrorMessage = null;
-        await database.SaveChangesAsync(cancellationToken);
+        try { await database.SaveChangesAsync(cancellationToken); }
+        catch (DbUpdateException exception) when (exception.InnerException is SqliteException { SqliteErrorCode: 19 })
+        {
+            throw new WardrobeRequestException(409, "job_already_queued", "This operation already has a current job. Refresh its status.");
+        }
         return Summary(job);
     }
 

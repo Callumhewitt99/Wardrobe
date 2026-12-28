@@ -1,4 +1,4 @@
-# Persistence model — WP-02
+# Persistence model — WP-03
 
 Status: implemented in source; database initialization and round trips have not been executed. No migrations or tests are added or run, per owner instruction.
 
@@ -13,8 +13,9 @@ EF Core SQLite **10.0.16** stores private data in DATA_ROOT/wardrobe.db. Foreign
 | UploadAttempts | UUID Id; unique OwnerId + IdempotencyKey; request hash, optional owned item result, reservation token/lease, expiry and UTC timestamps. |
 | ClothingItems | UUID Id; OwnerId; metadata and controlled values; positive application-managed Version; index on owner/archive/review/availability/category. |
 | ClothingImages | UUID Id; owned item FK; unique ItemId + Kind for the P0 one-primary-original model; private storage key, MIME, dimensions, size, checksum. No image files are created by WP-01. |
-| ProcessingJobs | UUID Id; owned item FK; operation, status, attempts/lease/times/errors; unique item/operation and status/next-attempt indexes; lease token/status concurrency; bounded attempts. A single hosted worker handles image operations. |
-| ClothingSuggestions | UUID Id; owned item FK; schema, JSON suggestion/confidence, source/provider/model, review timestamps. No provider is implemented. |
+| ProcessingJobs | UUID Id; owned item FK; operation, status, attempts/lease/times/errors; unique item/operation and status/next-attempt indexes; lease token/status concurrency; bounded attempts. A single hosted worker handles image/tagging operations. |
+| ClothingSuggestions | UUID Id; same-owner item/job FKs; unique OwnerId + GenerationId (claim token); positive BaseItemVersion; canonical validated JSON fields/uncertainty, schema/source/provider/model, Pending/Approved/Discarded concurrency state and review timestamps; item/time index. |
+| ProviderCalls | UUID Id; same-owner job FK; provider/model, external flag, creation/completion/duration, optional token counts, safe code; owner/external/time index for quota; nonnegative usage constraints; thirty-day retention. No prompts/images/raw responses. |
 | Outfits | UUID Id; OwnerId; version, occasion/weather/explanation/notes/source. |
 | OutfitItems | Composite OutfitId + ClothingItemId; owned parent/item FKs; one non-accessory slot per outfit via a filtered unique index. |
 | WearEvents | UUID Id; OwnerId; calendar WornDate and optional owned OutfitId; owner/date index. |
@@ -27,7 +28,7 @@ EF Core SQLite **10.0.16** stores private data in DATA_ROOT/wardrobe.db. Foreign
 
 Every child/join row carries OwnerId in addition to the normative logical fields. Composite foreign keys (parent/item ID + OwnerId) reference alternate keys on their parents, preventing cross-owner joins in the database. This is groundwork for safe queries, not a claim of multi-tenant support; the unique singleton constraint permits only one owner.
 
-Every owner-owned DbSet has a context-bound global query filter. Anonymous context queries return no owned rows. API code obtains the owner from the validated cookie, never from JSON or query parameters. Explicit filter bypasses are limited to the infrastructure identity services: anonymous password verification, local owner setup/reset, and session validation/revocation/expiry cleanup.
+Every owner-owned DbSet has a context-bound global query filter. Anonymous context queries return no owned rows. API code obtains the owner from the validated cookie, never from JSON or query parameters. Explicit system filter bypasses are limited to identity/session administration and the durable scheduler/retention cleanup. Claimed jobs switch to a fixed owner context derived from the database record before accessing garment/image/suggestion data.
 
 Writes enforce current ownership, immutable OwnerId, positive/incremented versions, UTC instants, bounded fields, controlled enum values, and normalized seasons. A narrowly scoped internal exception permits only Owner/OwnerSession identity writes. Application code must use scoped interfaces and must not introduce arbitrary IgnoreQueryFilters or bulk updates/deletes for user resources.
 
@@ -38,7 +39,7 @@ Writes enforce current ownership, immutable OwnerId, positive/incremented versio
 - Monetary amounts use nullable integer minor units plus a three-letter currency; both must be supplied together, and prices cannot be negative. No decimal/double money conversion.
 - Version is a concurrency token, managed by SaveChangesAsync. Call ConcurrencyConflictException.RequireVersion after the owner-scoped read and before applying an expectedVersion update. A stale expected version produces 409/stale_version with currentVersion. EF write races also map to 409, with the current version when it can be read for the active owner.
 - Relationships keep explicit historical wear snapshots. Clothing referenced by history cannot be hard-deleted. Deleting an outfit later requires explicitly clearing its optional WearEvent link before deletion, while preserving WearEventItems.
-- Schema records do not implement eligibility, upload processing, outfit generation, wear logging, or trip planning use cases; those remain in their packages.
+- Upload/recognition use cases are implemented separately from these mappings. Outfit eligibility/generation, wear logging, and trip planning remain later packages.
 
 ## Schema lifecycle
 
@@ -47,3 +48,5 @@ EnsureCreatedAsync is a fresh-schema bootstrap, not an upgrade mechanism. It doe
 The owner requested no builds or tests. SQL generation, initialization, referential behavior, date/enum round trips, concurrency, and authentication have not been executed. This document describes intended code behavior rather than verified database behavior.
 
 WP-02 adds UploadAttempts, ProcessingJobs.LeaseToken, and the unique current item/operation index. An existing WP-01 database needs a separate data-preserving schema update before the new pipeline is usable. No migrations or upgrade command were added or run. Fresh-schema setup from the current model includes these definitions, but has not been executed.
+
+WP-03 adds ClothingSuggestions.JobId/GenerationId/BaseItemVersion/ReviewStatus, same-owner job linkage and generation uniqueness, plus ProviderCalls. Existing WP-02 schemas also require an explicit data-preserving update; no implicit default/backfill is claimed for historical suggestions. ProviderCalls reservations are committed before external calls and failed/unknown calls remain counted against the rolling hourly quota. Fake rows are auditable but excluded from external quota. Review acquires an item write lock and checks both expectedVersion and suggestion BaseItemVersion before applying fields. Completion never writes proposed metadata; a review-state transition predicts the same next version managed by SaveChangesAsync. See [recognition/review](recognition-and-review.md).

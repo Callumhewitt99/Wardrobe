@@ -1,4 +1,5 @@
 using Wardrobe.Application.Contracts;
+using Wardrobe.Application.Recognition;
 using Wardrobe.Core.Entities;
 
 namespace Wardrobe.Application.Wardrobe;
@@ -43,7 +44,8 @@ public sealed record ClothingDetail(
     Formality Formality, IReadOnlyList<Season> Seasons, Warmth Warmth, Availability Availability,
     ReviewState ReviewState, string? Notes, long? PurchasePriceMinor, string? CurrencyCode,
     DateTime CreatedUtc, DateTime UpdatedUtc, DateTime? ArchivedUtc, long Version,
-    IReadOnlyList<ImageSummary> Images, IReadOnlyList<JobSummary> Jobs);
+    IReadOnlyList<ImageSummary> Images, IReadOnlyList<JobSummary> Jobs,
+    IReadOnlyList<ClothingSuggestionSummary> Suggestions);
 public sealed record UploadContent(Stream Content, Guid IdempotencyKey, string? Name);
 public sealed record ImageContent(Stream Content, string MimeType);
 

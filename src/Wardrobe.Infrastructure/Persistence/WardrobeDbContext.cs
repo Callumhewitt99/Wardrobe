@@ -21,6 +21,7 @@ public sealed class WardrobeDbContext(
     public DbSet<ProcessingJob> ProcessingJobs => Set<ProcessingJob>();
     public DbSet<ClothingSuggestion> ClothingSuggestions => Set<ClothingSuggestion>();
     public DbSet<UploadAttempt> UploadAttempts => Set<UploadAttempt>();
+    public DbSet<ProviderCallRecord> ProviderCalls => Set<ProviderCallRecord>();
     public DbSet<Outfit> Outfits => Set<Outfit>();
     public DbSet<OutfitItem> OutfitItems => Set<OutfitItem>();
     public DbSet<WearEvent> WearEvents => Set<WearEvent>();
@@ -105,7 +106,24 @@ public sealed class WardrobeDbContext(
         suggestion.Property(row => row.Source).HasMaxLength(80);
         suggestion.Property(row => row.ProviderName).HasMaxLength(80);
         suggestion.Property(row => row.ModelId).HasMaxLength(120);
+        suggestion.Property(row => row.SuggestedFieldsJson).HasMaxLength(32768);
+        suggestion.Property(row => row.ReviewStatus).IsConcurrencyToken();
+        suggestion.HasIndex(row => new { row.OwnerId, row.GenerationId }).IsUnique();
+        suggestion.HasIndex(row => new { row.ItemId, row.CreatedUtc });
+        suggestion.HasOne<ProcessingJob>().WithMany().HasForeignKey(row => new { row.JobId, row.OwnerId })
+            .HasPrincipalKey(row => new { row.Id, row.OwnerId }).OnDelete(DeleteBehavior.Restrict);
         suggestion.ToTable(table => table.HasCheckConstraint("CK_ClothingSuggestions_Schema", "\"SchemaVersion\" > 0"));
+        suggestion.ToTable(table => table.HasCheckConstraint("CK_ClothingSuggestions_Version", "\"BaseItemVersion\" > 0"));
+
+        var usage = Owned<ProviderCallRecord>(model, "ProviderCalls");
+        usage.Property(row => row.ProviderName).HasMaxLength(80);
+        usage.Property(row => row.ModelId).HasMaxLength(120);
+        usage.Property(row => row.SafeErrorCode).HasMaxLength(100);
+        usage.HasIndex(row => new { row.OwnerId, row.IsExternal, row.CreatedUtc });
+        usage.HasOne<ProcessingJob>().WithMany().HasForeignKey(row => new { row.JobId, row.OwnerId })
+            .HasPrincipalKey(row => new { row.Id, row.OwnerId }).OnDelete(DeleteBehavior.Restrict);
+        usage.ToTable(table => table.HasCheckConstraint("CK_ProviderCalls_Usage",
+            "(\"DurationMilliseconds\" IS NULL OR \"DurationMilliseconds\" >= 0) AND (\"InputTokens\" IS NULL OR \"InputTokens\" >= 0) AND (\"OutputTokens\" IS NULL OR \"OutputTokens\" >= 0)"));
 
         var outfit = Owned<Outfit>(model, "Outfits");
         outfit.Property(row => row.Name).HasMaxLength(160);

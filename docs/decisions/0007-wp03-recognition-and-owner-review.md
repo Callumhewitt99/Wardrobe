@@ -1,0 +1,16 @@
+# ADR 0007: WP-03 opt-in recognition and versioned owner review
+
+Date: 2026-12-28
+Status: Accepted by owner; builds/tests/runtime/live verification not executed
+
+The owner accepted WP-02, authorized its commit and a new WP-03 branch, and explicitly excluded builds/tests. Saved WP-02 as abb65c5 and created wp-03-clothing-review. Migrations remain excluded; no live/paid calls or cloud consent are authorized by implementation alone.
+
+Keep the typed vision boundary and embedded strict schema in Application. Infrastructure implements Disabled, deterministic Fake, and a direct OpenAI Responses HTTP adapter using the existing framework HttpClient. No new dependency or SDK is required. The adapter uses the fixed provider endpoint, inline bounded sanitized image, strict text.format schema, store:false, explicit deadlines and byte/token limits, no redirects, no tools, and no internal retries. Model and credentials have no defaults. Configuration readiness is not evidence of model support or provider health.
+
+Real mode additionally requires WARDROBE_ALLOW_CLOUD_PHOTOS=true after host-owner privacy/cost disclosure. Defaults remain disabled/manual; fake is Development/Testing only. No HTTP route may expose keys or enable consent. Browser settings/consent presentation stays WP-09. The provider's data policies still apply; store:false is not a zero-retention guarantee. Official [image-input](https://developers.openai.com/api/docs/guides/images-vision), [structured-output](https://developers.openai.com/api/docs/guides/structured-outputs), and [data-control](https://developers.openai.com/api/docs/guides/your-data) guidance informed the request contract. A real model must be selected/verified and separately smoke-checked only with consent.
+
+Every adapter result passes local bounded validation. Keep canonical fields, uncertainty, provenance, and review state in separate ClothingSuggestions. Do not apply metadata from a worker. Transition Draft to NeedsReview only when the captured item version remains current, retaining Ready/owner edits. Tie approval to expectedVersion and BaseItemVersion under a SQLite write transaction; stale proposals require a manual current-version edit. Apply meaningful certain proposals followed by explicit owner corrections. Preserve known values from null/Unknown/uncertain proposals and preserve existing notes. Discard is explicit; reviewed proposals cannot replay.
+
+Reuse durable fenced Tagging jobs, bounded transient attempts and explicit retry. A transaction reserves a metadata-only ProviderCalls row before each external invocation and enforces the rolling per-owner hourly invocation budget. Count failed/unknown reservations conservatively; fake is excluded from cloud quota. Retain usage metadata thirty days, with no raw prompts/photos/provider envelopes or secrets. No monetary estimate or zero-retention promise is inferred.
+
+Source mappings add suggestion job/generation/base-version/review-status and ProviderCalls. Existing databases need a separately managed data-preserving update; no migration/upgrade/reset is provided. The Angular review UI remains WP-04. No builds, tests, runtime/provider invocations, or image fixtures were executed/added; unrun acceptance remains explicitly pending. See [recognition/review](../recognition-and-review.md) for the exact behavior and limitations.

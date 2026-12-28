@@ -12,6 +12,7 @@ public interface IImageProcessor
 {
     Task<PreparedImage> SanitiseOriginalAsync(string rawStagingPath, CancellationToken cancellationToken);
     Task<PreparedImage> CreateThumbnailAsync(string originalStorageKey, CancellationToken cancellationToken);
+    Task<PreparedImage> CreateRecognitionImageAsync(string originalStorageKey, CancellationToken cancellationToken);
 }
 
 public interface IBackgroundRemovalProcessor

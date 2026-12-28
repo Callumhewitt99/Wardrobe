@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using Wardrobe.Application.Images;
+using Wardrobe.Application.Recognition;
 using Wardrobe.Application.Wardrobe;
 using Wardrobe.Core.Entities;
 using Wardrobe.Infrastructure.Images;
 using Wardrobe.Infrastructure.Persistence;
+using Wardrobe.Infrastructure.Recognition;
 using Wardrobe.Infrastructure.Storage;
 
 namespace Wardrobe.Infrastructure.Jobs;
@@ -11,15 +13,15 @@ namespace Wardrobe.Infrastructure.Jobs;
 public sealed class ClothingJobRunner(
     WardrobeDbContext schedulerDatabase, DbContextOptions<WardrobeDbContext> databaseOptions,
     PrivateDataDirectory directory, PrivateAssetStore assets, IImageProcessor processor,
-    IBackgroundRemovalProcessor backgroundRemoval, WardrobeMediaOptions options, TimeProvider timeProvider)
+    IBackgroundRemovalProcessor backgroundRemoval, ClothingTaggingExecutor tagging,
+    WardrobeMediaOptions options, TimeProvider timeProvider)
 {
     public async Task<bool> RunOneAsync(CancellationToken stoppingToken)
     {
         directory.RequireDatabase();
         var now = timeProvider.GetUtcNow().UtcDateTime;
         await schedulerDatabase.ProcessingJobs.IgnoreQueryFilters()
-            .Where(row => row.Status == ProcessingStatus.Running && row.LeaseUntilUtc <= now && row.AttemptCount >= row.MaxAttempts &&
-                (row.Operation == ProcessingOperation.Thumbnail || row.Operation == ProcessingOperation.BackgroundRemoval))
+            .Where(row => row.Status == ProcessingStatus.Running && row.LeaseUntilUtc <= now && row.AttemptCount >= row.MaxAttempts)
             .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Status, ProcessingStatus.Failed)
                 .SetProperty(row => row.ErrorCode, "job_attempts_exhausted")
                 .SetProperty(row => row.SafeErrorMessage, "Processing stopped after its bounded retry limit.")
@@ -28,7 +30,6 @@ public sealed class ClothingJobRunner(
 
         var candidate = await schedulerDatabase.ProcessingJobs.IgnoreQueryFilters().AsNoTracking()
             .Where(row => row.AttemptCount < row.MaxAttempts &&
-                (row.Operation == ProcessingOperation.Thumbnail || row.Operation == ProcessingOperation.BackgroundRemoval) &&
                 ((row.Status == ProcessingStatus.Pending && row.NextAttemptUtc <= now) ||
                  (row.Status == ProcessingStatus.Running && row.LeaseUntilUtc <= now)))
             .OrderBy(row => row.NextAttemptUtc).ThenBy(row => row.Id)
@@ -55,11 +56,16 @@ public sealed class ClothingJobRunner(
         string? previousKey = null;
         try
         {
+            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
+            timeout.CancelAfter(TimeSpan.FromSeconds(options.JobTimeoutSeconds));
+            if (job.Operation == ProcessingOperation.Tagging)
+            {
+                await tagging.ExecuteAsync(job, token, timeout.Token);
+                return true;
+            }
             var original = await database.ClothingImages.AsNoTracking()
                 .SingleOrDefaultAsync(row => row.ItemId == job.ItemId && row.Kind == ImageKind.Original, stoppingToken)
                 ?? throw new WardrobeRequestException(404, "original_image_missing", "The original image is unavailable.");
-            using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
-            timeout.CancelAfter(TimeSpan.FromSeconds(options.JobTimeoutSeconds));
             result = job.Operation == ProcessingOperation.Thumbnail
                 ? await processor.CreateThumbnailAsync(original.StorageKey, timeout.Token)
                 : await backgroundRemoval.ProcessAsync(original.StorageKey, timeout.Token);
@@ -71,7 +77,11 @@ public sealed class ClothingJobRunner(
         }
         catch (OperationCanceledException)
         {
-            await FailAsync(job, token, "job_timeout", "Image processing timed out.", true);
+            await FailAsync(job, token, "job_timeout", "Processing timed out.", true);
+        }
+        catch (VisionProviderException exception)
+        {
+            await FailAsync(job, token, exception.Code, exception.Message, exception.Retryable, exception.RetryAfter);
         }
         catch (WardrobeRequestException exception)
         {
@@ -145,15 +155,17 @@ public sealed class ClothingJobRunner(
         return (true, previousKey);
     }
 
-    private async Task FailAsync(ProcessingJob job, Guid token, string code, string message, bool transient)
+    private async Task FailAsync(ProcessingJob job, Guid token, string code, string message, bool transient, TimeSpan? retryAfter = null)
     {
         var now = timeProvider.GetUtcNow().UtcDateTime;
         var retry = transient && job.AttemptCount < job.MaxAttempts;
+        var delay = TimeSpan.FromSeconds(Math.Min(60, 5 * Math.Pow(2, job.AttemptCount)));
+        if (retryAfter is TimeSpan requestedDelay && requestedDelay > delay) delay = requestedDelay;
         await using var database = new WardrobeDbContext(databaseOptions, new FixedOwner(job.OwnerId), timeProvider);
         await database.ProcessingJobs.Where(row => row.Id == job.Id && row.LeaseToken == token && row.Status == ProcessingStatus.Running)
             .ExecuteUpdateAsync(setters => setters
                 .SetProperty(row => row.Status, retry ? ProcessingStatus.Pending : ProcessingStatus.Failed)
-                .SetProperty(row => row.NextAttemptUtc, now.AddSeconds(Math.Min(60, 5 * Math.Pow(2, job.AttemptCount))))
+                .SetProperty(row => row.NextAttemptUtc, now.Add(delay))
                 .SetProperty(row => row.ErrorCode, code).SetProperty(row => row.SafeErrorMessage, message)
                 .SetProperty(row => row.CompletedUtc, retry ? null : (DateTime?)now)
                 .SetProperty(row => row.UpdatedUtc, now).SetProperty(row => row.LeaseToken, (Guid?)null)
@@ -165,6 +177,8 @@ public sealed class ClothingJobRunner(
         directory.RequireDatabase();
         var now = timeProvider.GetUtcNow().UtcDateTime;
         await schedulerDatabase.UploadAttempts.IgnoreQueryFilters().Where(row => row.ExpiresUtc <= now)
+            .ExecuteDeleteAsync(cancellationToken);
+        await schedulerDatabase.ProviderCalls.IgnoreQueryFilters().Where(row => row.CreatedUtc < now.AddDays(-30))
             .ExecuteDeleteAsync(cancellationToken);
         foreach (var path in assets.StaleStagePaths(now.AddHours(-options.StagingGraceHours)).Take(100).ToArray())
         {

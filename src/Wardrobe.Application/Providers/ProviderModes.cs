@@ -1,10 +1,10 @@
 namespace Wardrobe.Application.Providers;
 
-public enum AiMode { Disabled, Fake }
+public enum AiMode { Disabled, Fake, Real }
 public enum BackgroundMode { Disabled, Fake }
 public enum WeatherMode { Manual, Fake }
 
-/// <summary>Configuration boundary only. No provider operations are implemented in WP-00.</summary>
+/// <summary>Selected modes only; never includes credentials or provider payloads.</summary>
 public sealed record ProviderModes(AiMode Ai, BackgroundMode Background, WeatherMode Weather);
 
 public interface IProviderModeCatalog

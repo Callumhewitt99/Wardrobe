@@ -1,0 +1,175 @@
+{
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "enum": [
+        1
+      ]
+    },
+    "name": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "Top",
+        "Bottom",
+        "Outerwear",
+        "Footwear",
+        "Accessory",
+        "OnePiece",
+        "Other"
+      ]
+    },
+    "subcategory": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "brand": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "sizeLabel": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "primaryColour": {
+      "type": "string",
+      "enum": [
+        "Black",
+        "White",
+        "Grey",
+        "Navy",
+        "Blue",
+        "Green",
+        "Brown",
+        "Beige",
+        "Cream",
+        "Red",
+        "Orange",
+        "Yellow",
+        "Purple",
+        "Pink",
+        "Multicolour",
+        "Other",
+        "Unknown"
+      ]
+    },
+    "secondaryColour": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "Black",
+        "White",
+        "Grey",
+        "Navy",
+        "Blue",
+        "Green",
+        "Brown",
+        "Beige",
+        "Cream",
+        "Red",
+        "Orange",
+        "Yellow",
+        "Purple",
+        "Pink",
+        "Multicolour",
+        "Other",
+        "Unknown",
+        null
+      ]
+    },
+    "material": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "formality": {
+      "type": "string",
+      "enum": [
+        "Casual",
+        "SmartCasual",
+        "Business",
+        "Formal",
+        "Sportswear",
+        "Unknown"
+      ]
+    },
+    "seasons": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "Spring",
+          "Summer",
+          "Autumn",
+          "Winter",
+          "AllSeason",
+          "Unknown"
+        ]
+      }
+    },
+    "warmth": {
+      "type": "string",
+      "enum": [
+        "Light",
+        "Medium",
+        "Heavy",
+        "Unknown"
+      ]
+    },
+    "notes": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "uncertainFields": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "name",
+          "category",
+          "subcategory",
+          "brand",
+          "sizeLabel",
+          "primaryColour",
+          "secondaryColour",
+          "material",
+          "formality",
+          "seasons",
+          "warmth",
+          "notes"
+        ]
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "name",
+    "category",
+    "subcategory",
+    "brand",
+    "sizeLabel",
+    "primaryColour",
+    "secondaryColour",
+    "material",
+    "formality",
+    "seasons",
+    "warmth",
+    "notes",
+    "uncertainFields"
+  ],
+  "additionalProperties": false
+}

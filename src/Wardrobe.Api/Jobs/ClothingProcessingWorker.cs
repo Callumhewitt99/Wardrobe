@@ -30,7 +30,7 @@ public sealed class ClothingProcessingWorker(
             {
                 if (timeProvider.GetUtcNow() >= nextWarning)
                 {
-                    logger.LogWarning("Local image worker is unavailable. ErrorType={ErrorType}. No personal payload is logged.",
+                    logger.LogWarning("Local processing worker is unavailable. ErrorType={ErrorType}. No personal payload is logged.",
                         exception.GetType().Name);
                     nextWarning = timeProvider.GetUtcNow().AddMinutes(1);
                 }

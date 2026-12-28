@@ -13,3 +13,4 @@ public enum ProcessingStatus { Pending, Running, Succeeded, Failed, Cancelled }
 public enum OutfitSlot { BaseTop, Bottom, OnePiece, MidLayer, Outerwear, Footwear, Accessory }
 public enum OutfitSource { Manual, AI }
 public enum PackingSource { Generated, Manual }
+public enum SuggestionReviewStatus { Pending, Approved, Discarded }

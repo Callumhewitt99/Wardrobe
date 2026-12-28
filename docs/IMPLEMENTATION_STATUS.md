@@ -1,16 +1,16 @@
 # Implementation status
 
-Last updated: 2026-12-27
+Last updated: 2026-12-28
 Target release: P0
-Active branch: wp-02-wardrobe-upload, based on accepted WP-01 commit 1234f97
+Active branch: wp-03-clothing-review, based on accepted WP-02 commit abb65c5
 
 | Package | Status | Owner/branch | Evidence / blocker |
 |---|---|---|---|
 | WP-00 | Accepted by owner | wp-00-foundation | Commits b71f34f and 0ec6ed3; no unrun check is represented as passing. |
 | WP-01 | Accepted and committed | wp-01-owner-auth | Owner accepted; commit 1234f97. Builds/tests/runtime were not run. |
-| WP-02 | Accepted by owner | wp-02-wardrobe-upload | Owner explicitly accepted and authorized committing WP-02 and starting WP-03. Earlier schema/native/background-removal limitations remain documented; unrun checks are not represented as passing. |
-| WP-03 | Authorized — not started | — | Start on a new branch after committing accepted WP-02. |
-| WP-04 | Not started | — | Depends on WP-02 and WP-03 contracts. |
+| WP-02 | Accepted and committed | wp-02-wardrobe-upload | Owner accepted; commit abb65c5. Earlier schema/native/background-removal limitations remain documented; unrun checks are not represented as passing. |
+| WP-03 | Accepted by owner | wp-03-clothing-review | Owner explicitly accepted and authorized committing WP-03 and starting WP-04. Builds/tests/live smoke/schema integration remain deferred; acceptance does not imply unrun checks passed. |
+| WP-04 | Authorized — not started | — | Start on a new branch after committing accepted WP-03. |
 | WP-05 | Not started | — | Depends on WP-01, WP-02, WP-03. |
 | WP-06 | Not started | — | Depends on WP-04 and WP-05. |
 | WP-07 | Not started | — | Depends on WP-05. |
@@ -19,7 +19,43 @@ Active branch: wp-02-wardrobe-upload, based on accepted WP-01 commit 1234f97
 | WP-10 | Not started | — | Requires accepted P0 release. |
 | WP-11 | Not started | — | Requires accepted P0 release and separate approval. |
 
-## WP-02 handoff
+## WP-03 handoff
+
+- Authorization: owner accepted WP-02, requested its commit and a new WP-03 branch, and explicitly excluded builds/tests. Migrations remain excluded. Committed WP-02 as abb65c5 and created wp-03-clothing-review. No merge, push, publication, deployment, cloud enablement, or paid integration occurred. The owner has now accepted WP-03 and authorized its commit and a new WP-04 branch.
+- Scope: WP-03 / WR-03, with T04/T06/T19/T20 source groundwork only. No test/runtime success is claimed. WP-04 has not started; Angular remains the preview shell.
+- Contracts: Application owns the embedded strict version-1 JSON schema, typed fields/uncertainty/status/review contracts, and provider options. Independent bounded parsing rejects missing/extra/duplicate fields, unknown/numeric enums, malformed collections, excessive text/JSON, and normalizes supported values. No numeric confidence is claimed.
+- Modes: disabled is the default and leaves manual metadata available; deterministic Fake clearly labels every field uncertain and supports valid/invalid/timeout/unavailable development scenarios. Disabled/fake do not resolve a network-capable adapter. No fake scenario was invoked by this session.
+- Real adapter: framework HttpClient to the fixed OpenAI Responses endpoint, no redirects/cookies/tools/image URLs, strict text.format schema, store:false. Requires real mode, private key, owner-selected compatible model, and explicit WARDROBE_ALLOW_CLOUD_PHOTOS=true. No model/key/consent is configured. Status means configuration readiness, not verified provider/model health. Browser consent/settings remains WP-09.
+- Privacy/resources: only a newly sanitized PNG from the Original, max 1024-pixel edge/5 MiB, plus static instructions/schema. No filename/path/owner ID/wardrobe notes are sent. Request/response/output bounds are 8 MiB/256 KiB/2048 tokens, with a thirty-second provider deadline within the existing cooperative worker budget. store:false is not a zero-retention promise; disclosure links current provider policy.
+- Durability/quota: reuses fenced Tagging jobs, bounded three-attempt transient retry and Retry-After handling, separate proposal generation uniqueness. A fenced write transaction reserves metadata-only ProviderCalls before each external invocation and checks rolling hourly quota (default twenty per owner). Failed/unknown reservations count conservatively; fake is excluded. Cleanup retains audit metadata thirty days. No raw provider envelope, prompt/photo, key, or personal error message is logged/stored in usage.
+- Review: detail/list exposes latest twenty typed proposals with provenance/uncertainty/review/base-version/stale/fake flags. Explicit approve/correct/discard requires owner session, CSRF, expectedVersion and, for approval, matching base version. Proposal values never auto-fill garment metadata. Meaningful certain fields apply before explicit owner corrections; null/Unknown/uncertain values preserve known data and existing notes. Manual save remains authoritative; late completion cannot downgrade Ready or overwrite owner fields.
+- Source changes: Core suggestion state/audit entity; Application schema/contracts; Infrastructure adapters/image preparation/tagging executor/review/catalog/uploads/job/schema mappings; Api configuration/composition/status/review routes/safe errors; configuration and handoff/security/schema/ADR docs. No new dependency, tests, fixtures, migration, or upgrade script.
+- Documentation: [recognition/review](recognition-and-review.md), [API](api/README.md), [schema](schema.md), [ADR 0007](decisions/0007-wp03-recognition-and-owner-review.md).
+
+## Actual verification for WP-03
+
+| Command / action | Actual result |
+|---|---|
+| Accepted source review, git commit / git switch | WP-02 secret/whitespace checks passed before commit; saved as abb65c5 and started wp-03-clothing-review from a clean tree. |
+| Official OpenAI documentation review | Image-input, structured-output, quickstart, and data-control documentation consulted; no live model selected or compatibility claim made. |
+| Source inspection | Inward project boundaries, provider selection/consent, sanitized-image path, request bounds, strict validation, fences/quota, stale-review behavior, and safe logs reviewed. Source evidence only, not compilation. |
+| Source/config integrity | 127 source/docs files inspected excluding the unchanged imported spec; sixteen JSON and six project/config XML files parsed; four inward project-reference directions preserved. Literal personal-host path/name and non-Markdown trailing-whitespace inspection passed. |
+| git diff --check | Passed after source/docs edits. |
+| Gitleaks 8.30.0 dir . --redact --no-banner | Exit 0; no leaks found in current working files. |
+| Builds / tests / application / image/provider calls / owner commands | Not run or added. No initialized/reset/upgraded database, fixture, paid request, or cloud-photo enablement. |
+| Generated OpenAPI / live model / runtime acceptance / CI | Not generated, executed, or triggered; no passing result claimed. |
+
+No dependencies changed, so no additional restore was needed for WP-03. These source checks do not establish compilation, SQLite behavior, fake/disabled runtime behavior, provider compatibility, or concurrency correctness. No verification script or test suite was added. The imported specification remains unchanged.
+
+## WP-03 integration gates before the next package
+
+1. **Owner build/runtime:** compilation, current generated OpenAPI, fake/schema/error/quota/review flows, SQLite transactions/recovery, and authenticated API behavior remain unverified under the explicit no-build/no-test instruction.
+2. **Existing-schema integration:** suggestion JobId/GenerationId/BaseItemVersion/ReviewStatus and ProviderCalls require an owner-managed, data-preserving schema update, in addition to prior WP-02 changes. Migrations/upgrades are excluded; EnsureCreated cannot upgrade an existing database. Do not discard data to bypass this gate.
+3. **Real integration:** no model selected, credentials installed, consent enabled, photo sent, or live call made. The owner must verify current model image/strict-schema support and separately authorize a bounded smoke check with a synthetic or explicitly approved image. Fake output is not evidence of live capability.
+4. **Consent/UI:** host-owner opt-in/disclosure is implemented through configuration. Browser consent/settings remains WP-09 and wardrobe review UI remains WP-04. No public hosting is authorized.
+5. **Carried release gaps:** WP-02 native/image quality and true background removal remain unverified/unavailable; WR-04 is still incomplete. Original specification test-based acceptance is not claimed met. The owner has explicitly accepted WP-03 and authorized WP-04 despite these recorded verification exclusions.
+
+## Accepted WP-02 handoff (historical package scope)
 
 - Authorization: owner accepted WP-01, requested its commit and a new WP-02 branch, and explicitly excluded builds/tests. The migration exclusion remains active. Saved WP-01 as 1234f97 and created wp-02-wardrobe-upload. No merge, push, publication, deployment, or paid integration occurred.
 - Scope/requirements: WP-02; WR-01/WR-02/WR-08 groundwork and degraded WR-04 path. Source groundwork for T02–T05, T07, T16, T22 only; no test/runtime pass is claimed.
@@ -36,7 +72,7 @@ Active branch: wp-02-wardrobe-upload, based on accepted WP-01 commit 1234f97
 - Documentation: [uploads/jobs](uploads-and-jobs.md), [API](api/README.md), [schema](schema.md), [ADR 0006](decisions/0006-wp02-private-media-and-jobs.md).
 - Owner acceptance: WP-02 explicitly accepted, with instructions to commit and start WP-03 on a new branch, without builds or tests. Acceptance does not imply that unrun checks passed.
 
-## Actual verification for WP-02
+## Actual verification for accepted WP-02
 
 | Command / action | Actual result |
 |---|---|
@@ -55,7 +91,7 @@ Active branch: wp-02-wardrobe-upload, based on accepted WP-01 commit 1234f97
 
 These dependency/source checks do not establish compilation, SQLite behavior, native codec correctness, recovery, or runtime security. The imported spec's SHA-256 is unchanged. No verification script or test suite was added.
 
-## Blockers and known limitations before WP-03
+## Carried WP-02 limitations
 
 1. **Existing-schema integration:** WP-01 databases need a data-preserving update for UploadAttempts, the job lease token, and current-operation uniqueness. Migrations/upgrade execution are excluded. EnsureCreated does not upgrade an existing schema. Do not delete or reset user data to bypass this gate.
 2. **Owner build/contract:** compilation and the current generated docs/api/wardrobe-v1.json remain unverified under the no-build instruction. Use the README handoff commands and review the actual result.
@@ -63,8 +99,8 @@ These dependency/source checks do not establish compilation, SQLite behavior, na
 4. **Background removal:** no true adapter/quality verification. The unavailable/fake path is honest degraded operation, not WR-04 delivery. Do not close the release's background-removal gate based on thumbnails.
 5. **Native cancellation:** the sixty-second budget is cooperative and cannot forcibly interrupt a native codec call. Single-operation/resource limits and lease fencing mitigate impact; no hard wall-clock guarantee is made.
 6. **Excluded verification:** no test scripts, fixtures, integration harness, or migrations added. Original test-based acceptance is not claimed satisfied.
-7. **UI and later features:** the client remains a preview shell with an HTTP health proxy, not a working wardrobe upload/login UI. Tagging, stylist, trips, backup/restore, mobile HTTPS, and public hosting remain later work.
+7. **UI and later features:** the client remains a preview shell with an HTTP health proxy, not a working wardrobe upload/login UI. WP-03 now supplies recognition/review source; stylist, trips, backup/restore, mobile HTTPS, and public hosting remain later work.
 
 ## Accepted package history
 
-The imported build specification remains byte-for-byte unchanged (SHA-256 EA4BAFC052AD19870862307E4A9A762B7393CF35A79B4DDE65F63AA67752758C). WP-00 established the scaffold/contracts/config/CI and was accepted at 0ec6ed3. WP-01 established the owner/schema/authentication/private-path foundation and was accepted/committed as 1234f97. Earlier restore/client lint/format/source/secret checks are historical; no build/runtime success is retroactively claimed. Historical no-build discovery executed zero tests and is not a passing suite.
+The imported build specification remains byte-for-byte unchanged (SHA-256 EA4BAFC052AD19870862307E4A9A762B7393CF35A79B4DDE65F63AA67752758C). WP-00 established the scaffold/contracts/config/CI and was accepted at 0ec6ed3. WP-01 established the owner/schema/authentication/private-path foundation and was accepted/committed as 1234f97. WP-02 established private upload/catalog/image jobs and was accepted/committed as abb65c5. Earlier restore/client lint/format/source/secret checks are historical; no build/runtime success is retroactively claimed. Historical no-build discovery executed zero tests and is not a passing suite.

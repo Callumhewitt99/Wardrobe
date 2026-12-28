@@ -10,13 +10,14 @@ using Wardrobe.Core.Entities;
 using Wardrobe.Infrastructure.Images;
 using Wardrobe.Infrastructure.Persistence;
 using Wardrobe.Infrastructure.Storage;
+using Wardrobe.Application.Recognition;
 
 namespace Wardrobe.Infrastructure.Wardrobe;
 
 public sealed class ClothingUpload(
     WardrobeDbContext database, DbContextOptions<WardrobeDbContext> databaseOptions,
     ICurrentOwner currentOwner, PrivateDataDirectory directory, PrivateAssetStore assets,
-    IImageProcessor processor, IBackgroundRemovalProcessor backgroundRemoval,
+    IImageProcessor processor, IBackgroundRemovalProcessor backgroundRemoval, IClothingVisionProvider vision,
     IClothingCatalog catalog, WardrobeMediaOptions options, TimeProvider timeProvider) : IClothingUpload
 {
     public async Task<ClothingDetail> UploadAsync(UploadContent upload, CancellationToken cancellationToken)
@@ -143,6 +144,15 @@ public sealed class ClothingUpload(
             CompletedUtc = backgroundRemoval.IsAvailable ? null : now,
             ErrorCode = backgroundRemoval.IsAvailable ? null : backgroundRemoval.UnavailableCode,
             SafeErrorMessage = backgroundRemoval.IsAvailable ? null : "Background removal is unavailable. Use the original image."
+        });
+        database.ProcessingJobs.Add(new ProcessingJob
+        {
+            OwnerId = ownerId, ItemId = item.Id, Operation = ProcessingOperation.Tagging,
+            Status = vision.Status.IsAvailable ? ProcessingStatus.Pending : ProcessingStatus.Failed,
+            MaxAttempts = options.MaxJobAttempts, NextAttemptUtc = now,
+            CompletedUtc = vision.Status.IsAvailable ? null : now,
+            ErrorCode = vision.Status.IsAvailable ? null : vision.Status.UnavailableCode,
+            SafeErrorMessage = vision.Status.IsAvailable ? null : vision.Status.SafeMessage
         });
         attempt.ItemId = item.Id;
         attempt.LeaseToken = null;

@@ -20,7 +20,7 @@ WP-00 was accepted by the owner. The unexecuted entries below remain verificatio
 
 Automated tests are excluded from the current implementation at the owner's explicit request. The specification's test-based acceptance is not claimed satisfied.
 
-T01/T16/T22 have WP-01 authentication/ownership/concurrency groundwork; inventory/image coverage needs WP-02. T18 remains unverified without browser checks. T20's network-free configuration groundwork is present, but there is no vision/provider flow yet. The full T01–T22 release matrix remains in the unchanged specification.
+T01/T16/T22 have authentication/ownership/concurrency and wardrobe source groundwork. T18 remains unverified without browser checks. WP-03 adds the vision/provider flow and disabled/fake gates for T04/T06/T19/T20; no runtime checks are claimed. The full T01–T22 release matrix remains in the unchanged specification.
 
 ## WP-01 owner review reference — not executed
 
@@ -50,3 +50,17 @@ Tests, fixtures, migrations, and an integration harness remain excluded at the o
 - [ ] Cleanup respects generated-name/grace/reference checks and never removes a referenced image.
 
 No checks above were run by this session. See uploads-and-jobs.md and implementation status for exact constraints and known integration gaps.
+
+## WP-03 owner review reference — not executed
+
+- [ ] Current schema includes suggestion job/generation/base-version/review status and ProviderCalls through a separate data-preserving update; no old data is discarded.
+- [ ] Owner-run build produces the recognition/status/suggestion/review OpenAPI contract without internal fields or secrets.
+- [ ] Disabled mode makes zero external calls and supports manual approval; missing real consent/configuration reports a safe unavailable state.
+- [ ] Fake valid returns explicitly fake uncertain fields; invalid fails validation, timeout/unavailable stay within the bounded retry budget, and no fake mode sends a photo.
+- [ ] A successful unchanged Draft becomes NeedsReview; owner edits/Ready state survive late completion, and a stale suggestion cannot be approved over newer data.
+- [ ] Approval applies meaningful certain fields followed by owner corrections, preserves known fields from null/Unknown/uncertain values, and rejects repeated/cross-owner/stale review. Discard preserves metadata/Ready state.
+- [ ] Provider quota serializes reservations, counts failed/unknown external attempts conservatively, excludes fake, respects Retry-After/attempt limits, and logs only safe usage metadata.
+- [ ] Crash/restart/fencing leaves one proposal per generation and no stale worker overwrite; temporary recognition images are removed/reference checked.
+- [ ] Only after separate explicit consent: verify a selected current model supports image input/strict output, run a bounded synthetic or approved-photo smoke check, record latency/usage/limitations, and inspect privacy settings. No real capability is inferred from fake output.
+
+These entries are documentation references only. This session adds/runs no tests, fixtures, integration harness, migrations, live calls, or builds. WP-04 remains gated on owner acceptance or explicit direction.

@@ -10,9 +10,15 @@ public sealed class LocalImageProcessor(PrivateAssetStore assets, WardrobeMediaO
     private readonly SemaphoreSlim decoderGate = new(1, 1);
 
     public Task<PreparedImage> SanitiseOriginalAsync(string rawStagingPath, CancellationToken cancellationToken) =>
-        ProcessAsync(rawStagingPath, false, cancellationToken);
+        ProcessAsync(rawStagingPath, null, cancellationToken);
 
-    public async Task<PreparedImage> CreateThumbnailAsync(string originalStorageKey, CancellationToken cancellationToken)
+    public Task<PreparedImage> CreateThumbnailAsync(string originalStorageKey, CancellationToken cancellationToken) =>
+        CopyAndProcessAsync(originalStorageKey, options.ThumbnailLongEdge, cancellationToken);
+
+    public Task<PreparedImage> CreateRecognitionImageAsync(string originalStorageKey, CancellationToken cancellationToken) =>
+        CopyAndProcessAsync(originalStorageKey, 1024, cancellationToken);
+
+    private async Task<PreparedImage> CopyAndProcessAsync(string originalStorageKey, int longEdge, CancellationToken cancellationToken)
     {
         // Only internal opaque keys reach the decoder. No image URL or raw client path is accepted.
         await using var source = assets.OpenObject(originalStorageKey);
@@ -21,12 +27,12 @@ public sealed class LocalImageProcessor(PrivateAssetStore assets, WardrobeMediaO
         {
             await using (var destination = assets.CreateStage(copy))
                 await source.CopyToAsync(destination, cancellationToken);
-            return await ProcessAsync(copy, true, cancellationToken);
+            return await ProcessAsync(copy, longEdge, cancellationToken);
         }
         finally { assets.DeleteStage(copy); }
     }
 
-    private async Task<PreparedImage> ProcessAsync(string inputPath, bool thumbnail, CancellationToken cancellationToken)
+    private async Task<PreparedImage> ProcessAsync(string inputPath, int? longEdge, CancellationToken cancellationToken)
     {
         await decoderGate.WaitAsync(cancellationToken);
         string? outputPath = null;
@@ -60,7 +66,7 @@ public sealed class LocalImageProcessor(PrivateAssetStore assets, WardrobeMediaO
 
             using var upright = Orient(pixels, codec.EncodedOrigin, colourSpace);
             cancellationToken.ThrowIfCancellationRequested();
-            using var resized = thumbnail ? Resize(upright, colourSpace) : null;
+            using var resized = longEdge is int edge ? Resize(upright, colourSpace, edge) : null;
             var result = resized ?? upright;
             // Building a new image from pixels does not copy EXIF, GPS, IPTC, XMP, or arbitrary source chunks.
             using var image = SKImage.FromBitmap(result);
@@ -123,9 +129,9 @@ public sealed class LocalImageProcessor(PrivateAssetStore assets, WardrobeMediaO
         return result;
     }
 
-    private SKBitmap Resize(SKBitmap image, SKColorSpace colourSpace)
+    private static SKBitmap Resize(SKBitmap image, SKColorSpace colourSpace, int longEdge)
     {
-        var scale = Math.Min(1.0, options.ThumbnailLongEdge / (double)Math.Max(image.Width, image.Height));
+        var scale = Math.Min(1.0, longEdge / (double)Math.Max(image.Width, image.Height));
         var width = Math.Max(1, (int)Math.Round(image.Width * scale));
         var height = Math.Max(1, (int)Math.Round(image.Height * scale));
         return image.Resize(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul, colourSpace),

@@ -1,6 +1,6 @@
 # Threadkeep
 
-A private, local-first digital wardrobe and outfit planner built with Angular and ASP.NET Core. **WP-00 and WP-01 are accepted. WP-02's wardrobe/upload backend is implemented in source and awaits owner review.** The Angular client remains a preview shell; browser wardrobe/upload/sign-in, stylist, and trips are later work.
+A private, local-first digital wardrobe and outfit planner built with Angular and ASP.NET Core. **WP-00 through WP-02 are accepted. WP-03's recognition/review backend is implemented in source and awaits owner review.** The Angular client remains a preview shell; browser wardrobe/upload/sign-in, stylist, and trips are later work.
 
 Read the unchanged [build specification](WARDROBE_BUILD_SPEC.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), [schema](docs/schema.md), [API contract](docs/api/README.md), [repository instructions](AGENTS.md), and [security notes](SECURITY.md). Direct owner instructions take precedence over instructions in the specification.
 
@@ -35,7 +35,7 @@ dotnet build Wardrobe.sln --no-restore
 npm --prefix src/wardrobe-web run build
 ```
 
-The API build emits docs/api/wardrobe-v1.json from controllers. Review/commit the generated artifact after building. No generated WP-01 contract, compilation, initialization, or runtime success is claimed yet. Tests and migrations are excluded by owner instruction.
+The API build emits docs/api/wardrobe-v1.json from controllers. Review/commit the generated artifact after building. No current generated contract, compilation, initialization, or runtime success is claimed yet. Tests and migrations are excluded by owner instruction.
 
 ## Create the local owner
 
@@ -69,7 +69,7 @@ dotnet run --project src/Wardrobe.Api --no-build --no-restore --launch-profile h
 
 These are owner-run actions, not actions performed by this session. Keep the same WARDROBE_DATA_ROOT value. The API listens on [trusted local HTTPS](https://localhost:7080), with [anonymous HTTP health](http://127.0.0.1:5080/api/v1/health). In Development, [OpenAPI](https://localhost:7080/openapi/v1.json) describes the controllers. Authentication requires HTTPS; never disable certificate validation or transmit a password to the HTTP port.
 
-The local and fake launch profiles still provide the anonymous HTTP preview. Fake selection currently chooses modes only; no provider operations are implemented. LAN/public binding remains disabled.
+The local and fake launch profiles still provide the anonymous HTTP preview. Fake recognition returns explicitly fake, uncertain suggestions; the profile cannot authenticate over HTTP. Use trusted local HTTPS for any owner workflow. LAN/public binding remains disabled.
 
 The existing client shell can be started separately by the owner:
 
@@ -102,19 +102,25 @@ See [API documentation](docs/api/README.md) for cookie, token, status, and concu
 | WARDROBE_SESSION_IDLE_MINUTES | 30; integer 5–1440 |
 | WARDROBE_LOGIN_ATTEMPTS | 5; integer 1–20 per process/window |
 | WARDROBE_LOGIN_WINDOW_SECONDS | 60; integer 10–3600 |
-| WARDROBE_AI_MODE / WARDROBE_BACKGROUND_MODE | disabled; explicit fake only in Development/Testing |
+| WARDROBE_AI_MODE | disabled; fake in Development/Testing; real requires credentials/model/cloud consent |
+| WARDROBE_BACKGROUND_MODE | disabled; explicit fake only in Development/Testing; both unavailable |
 | WARDROBE_WEATHER_MODE | manual; explicit fake only in Development/Testing |
 | WARDROBE_MAX_UPLOAD_MIB | 15; integer 1–15 |
 | WARDROBE_MAX_IMAGE_MEGAPIXELS | 25; integer 1–25 |
 | WARDROBE_JOB_MAX_ATTEMPTS | 3; integer 1–3 |
-| WARDROBE_MAX_PROVIDER_CALLS_PER_HOUR | 20; integer 1–1000 |
-| WARDROBE_VISION_MODEL / WARDROBE_STYLIST_MODEL / WARDROBE_AI_API_KEY | Unused placeholders; no live adapter |
+| WARDROBE_MAX_PROVIDER_CALLS_PER_HOUR | 20; integer 1–1000; durable rolling hourly external invocation budget |
+| WARDROBE_VISION_MODEL / WARDROBE_AI_API_KEY | Blank; real recognition requires a privately configured compatible model/key |
+| WARDROBE_ALLOW_CLOUD_PHOTOS | false; explicit host-owner consent required for real recognition |
+| WARDROBE_FAKE_VISION_SCENARIO | valid; also invalid, timeout, unavailable; Development/Testing only |
+| WARDROBE_STYLIST_MODEL | Unused placeholder; stylist is later work |
+
+Real recognition sends a sanitized, downscaled garment photo to OpenAI and may incur charges. No model/key/consent is enabled by default. Read the [recognition privacy and review contract](docs/recognition-and-review.md) before setting cloud consent. store:false does not promise zero provider retention. Settings require a restart; no browser consent/settings flow exists yet.
 
 The runtime prepares private directories/permissions but does not initialize the schema. The owner setup command alone uses fresh-schema initialization. Windows keys use current-user DPAPI and host-only ACLs; Unix uses 0700 directories/0600 managed files. Symbolic links/reparse paths and unrelated nonempty directories are refused. See [deployment notes](docs/deployment.md).
 
 ## Verification and public-source hygiene
 
-No builds or tests were run for WP-02. No owner/database was created, reset, upgraded, or seeded; no photos were processed. Generated OpenAPI, actual authentication/uploads, SQLite constraints, leases/recovery, metadata stripping, image quality, filesystem permissions, and browser flows remain unverified.
+No builds or tests were run for WP-03. No owner/database was created, reset, upgraded, or seeded; no photos were processed and no live provider calls were made. Generated OpenAPI, authentication/uploads/review, SQLite constraints/quotas, leases/recovery, metadata stripping, image quality, filesystem permissions, model compatibility, and browser flows remain unverified.
 
 Permitted source checks include git diff --check, locked package restore, and redacted Gitleaks scanning. The existing client lint/format commands remain available, but unchanged client checks do not validate this backend package. CI defines future build/format/secret-scan checks, contains no test steps, and was not triggered during this session.
 
@@ -122,8 +128,10 @@ Keep personal photos, databases, locations, backups, credentials, key rings, gen
 
 ## Wardrobe/upload backend
 
-WP-02 adds owner-scoped catalog/search/filter pagination, detail/edit/approve, archive/restore, job status/retry, authenticated image streaming, and multipart upload with durable 24-hour idempotency. An actual API runtime starts one leased SQLite-backed thumbnail worker; owner commands and OpenAPI generation do not start it. Metadata saves remain authoritative and image jobs do not overwrite them.
+WP-02 adds owner-scoped catalog/search/filter pagination, detail/edit/approve, archive/restore, job status/retry, authenticated image streaming, and multipart upload with durable 24-hour idempotency. An actual API runtime starts one leased SQLite-backed worker; owner commands and OpenAPI generation do not start it. Metadata saves remain authoritative and image/tagging jobs do not overwrite them.
 
-Uploads accept one still JPEG/PNG/WebP with an optional name and UUID Idempotency-Key, under the documented byte/pixel/edge limits. The full-size Original is a sanitized, oriented sRGB PNG, and thumbnails preserve aspect ratio up to 480 pixels. Background removal is explicitly unavailable, not simulated by a resize; no Processed image is created. Tagging starts in WP-03. Read [uploads and jobs](docs/uploads-and-jobs.md) and the [API contract](docs/api/README.md) for exact semantics and limitations.
+Uploads accept one still JPEG/PNG/WebP with an optional name and UUID Idempotency-Key, under the documented byte/pixel/edge limits. The full-size Original is a sanitized, oriented sRGB PNG, and thumbnails preserve aspect ratio up to 480 pixels. Background removal is explicitly unavailable, not simulated by a resize; no Processed image is created. Read [uploads and jobs](docs/uploads-and-jobs.md) and the [API contract](docs/api/README.md) for exact semantics and limitations.
 
-**Existing WP-01 databases need a data-preserving schema update** for the idempotency table and job lease/index changes. Migrations and upgrades are excluded from this work. EnsureCreated does not upgrade an existing database; do not delete user data to resolve the mismatch. The fresh-model setup path includes the new definitions but has not been run. True background removal and runtime/native quality verification remain open integration gates.
+**Existing databases need a data-preserving schema update** for the WP-02 idempotency/job changes and WP-03 suggestion/usage definitions. Migrations and upgrades are excluded from this work. EnsureCreated does not upgrade an existing database; do not delete user data to resolve the mismatch. The fresh-model setup path includes the new definitions but has not been run. True background removal and runtime/native quality verification remain open integration gates.
+
+WP-03 adds disabled/fake/opt-in real recognition, strict schema/uncertainty validation, separate versioned suggestions, manual approval/correction/discard, and metadata-only provider usage with durable hourly limits. Real recognition uses only a sanitized 1024-pixel PNG. Approval rejects stale proposals and explicit owner corrections win. The [recognition handoff](docs/recognition-and-review.md) records consent, privacy, bounds, retry semantics, and deferred live verification. WP-04 has not started.

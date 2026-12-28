@@ -1,3 +1,4 @@
+using System.Net;
 using System.Reflection;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
@@ -17,6 +18,7 @@ using Wardrobe.Api.Jobs;
 using Wardrobe.Api.Security;
 using Wardrobe.Application.Images;
 using Wardrobe.Application.Providers;
+using Wardrobe.Application.Recognition;
 using Wardrobe.Application.Security;
 using Wardrobe.Application.Wardrobe;
 using Wardrobe.Core.Entities;
@@ -24,6 +26,7 @@ using Wardrobe.Infrastructure.Images;
 using Wardrobe.Infrastructure.Jobs;
 using Wardrobe.Infrastructure.Persistence;
 using Wardrobe.Infrastructure.Providers;
+using Wardrobe.Infrastructure.Recognition;
 using Wardrobe.Infrastructure.Security;
 using Wardrobe.Infrastructure.Storage;
 using Wardrobe.Infrastructure.Wardrobe;
@@ -59,6 +62,25 @@ builder.Services.AddSingleton(options);
 builder.Services.AddSingleton(options.Authentication);
 builder.Services.AddSingleton(storage);
 builder.Services.AddSingleton(mediaOptions);
+builder.Services.AddSingleton(options.Vision);
+builder.Services.AddSingleton<DisabledClothingVisionProvider>();
+builder.Services.AddSingleton<FakeClothingVisionProvider>();
+builder.Services.AddHttpClient<OpenAiClothingVisionProvider>(client => client.Timeout = Timeout.InfiniteTimeSpan)
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
+    {
+        AllowAutoRedirect = false, UseCookies = false, MaxConnectionsPerServer = 1,
+        MaxResponseHeadersLength = 16, ConnectTimeout = TimeSpan.FromSeconds(10),
+        MaxResponseDrainSize = 0,
+        AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate | DecompressionMethods.Brotli
+    });
+builder.Services.AddScoped<IClothingVisionProvider>(services => options.Providers.Ai switch
+{
+    AiMode.Fake => services.GetRequiredService<FakeClothingVisionProvider>(),
+    AiMode.Real => services.GetRequiredService<OpenAiClothingVisionProvider>(),
+    _ => services.GetRequiredService<DisabledClothingVisionProvider>()
+});
+builder.Services.AddScoped<IClothingRecognition, ClothingRecognition>();
+builder.Services.AddScoped<ClothingTaggingExecutor>();
 builder.Services.AddSingleton<PrivateAssetStore>();
 builder.Services.AddSingleton<IImageProcessor, LocalImageProcessor>();
 builder.Services.AddSingleton<IBackgroundRemovalProcessor, UnavailableBackgroundRemoval>();
@@ -189,7 +211,7 @@ app.MapControllers();
 if (app.Environment.IsDevelopment())
     app.MapOpenApi("/openapi/{documentName}.json").AllowAnonymous();
 
-app.Logger.LogInformation("Provider modes: AI={Ai}; background={Background}; weather={Weather}. No external adapters are installed.",
+app.Logger.LogInformation("Provider modes: AI={Ai}; background={Background}; weather={Weather}. Cloud recognition remains gated by explicit configuration and consent.",
     options.Providers.Ai, options.Providers.Background, options.Providers.Weather);
 await app.RunAsync();
 

@@ -2,4 +2,7 @@
     <ItemGroup>
         <ProjectReference Include="../Wardrobe.Core/Wardrobe.Core.csproj" />
     </ItemGroup>
+    <ItemGroup>
+        <EmbeddedResource Include="Recognition/clothing-suggestion.schema.json" />
+    </ItemGroup>
 </Project>

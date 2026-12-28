@@ -1,4 +1,5 @@
 using Wardrobe.Application.Providers;
+using Wardrobe.Application.Recognition;
 using Wardrobe.Application.Security;
 
 namespace Wardrobe.Api.Configuration;
@@ -14,6 +15,7 @@ public sealed record WardrobeOptions
     public required int JobMaxAttempts { get; init; }
     public required int MaxProviderCallsPerHour { get; init; }
     public required OwnerAuthenticationOptions Authentication { get; init; }
+    public required VisionOptions Vision { get; init; }
 
     public static WardrobeOptions Read(IConfiguration config, IWebHostEnvironment environment)
     {
@@ -32,7 +34,16 @@ public sealed record WardrobeOptions
             Authentication = new OwnerAuthenticationOptions(
                 ReadInteger("WARDROBE_SESSION_IDLE_MINUTES", 30, 5, 1440),
                 ReadInteger("WARDROBE_LOGIN_ATTEMPTS", 5, 1, 20),
-                ReadInteger("WARDROBE_LOGIN_WINDOW_SECONDS", 60, 10, 3600))
+                ReadInteger("WARDROBE_LOGIN_WINDOW_SECONDS", 60, 10, 3600)),
+            Vision = new VisionOptions
+            {
+                Mode = ReadMode("WARDROBE_AI_MODE", AiMode.Disabled),
+                ApiKey = config["WARDROBE_AI_API_KEY"],
+                ModelId = config["WARDROBE_VISION_MODEL"]?.Trim(),
+                AllowCloudPhotos = ReadBoolean("WARDROBE_ALLOW_CLOUD_PHOTOS", false),
+                MaxCallsPerHour = ReadInteger("WARDROBE_MAX_PROVIDER_CALLS_PER_HOUR", 20, 1, 1000),
+                FakeScenario = Value("WARDROBE_FAKE_VISION_SCENARIO", "valid").Trim().ToLowerInvariant()
+            }
         };
 
         if (options.AllowLan)
@@ -76,10 +87,10 @@ public sealed record WardrobeOptions
         T ReadMode<T>(string key, T fallback) where T : struct, Enum
         {
             var raw = Value(key, fallback.ToString());
-            // Do not accept numeric enum values or undefined modes such as real/cloud.
+            // Do not accept numeric enum values or unimplemented modes.
             return Enum.GetNames<T>().Any(name => name.Equals(raw, StringComparison.OrdinalIgnoreCase)) &&
                    Enum.TryParse<T>(raw, true, out var mode)
-                ? mode : throw new InvalidOperationException($"{key} supports only {string.Join(", ", Enum.GetNames<T>())} in WP-00. Real integrations are not implemented.");
+                ? mode : throw new InvalidOperationException($"{key} supports only {string.Join(", ", Enum.GetNames<T>())}.");
         }
     }
 }

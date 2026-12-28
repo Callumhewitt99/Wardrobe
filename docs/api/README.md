@@ -1,4 +1,4 @@
-# API contract — WP-02
+# API contract — WP-03
 
 Base path: /api/v1. Controllers provide the source for generated OpenAPI; no handwritten document is presented as generated output.
 
@@ -34,7 +34,7 @@ Login accepts only application/json, at most 2 KiB, with a password of 1–128 c
 - ProblemDetails/ValidationProblemDetails include code, safe detail, traceId and no-store. Status-only and handled exception errors use application/problem+json, including for browser Accept headers.
 - All future application routes require authentication by default; all unsafe controllers validate CSRF. Owner scoping is server-derived, never accepted from the client.
 
-In Development, /openapi/v1.json exposes generated controller metadata. A .NET build emits docs/api/wardrobe-v1.json via Microsoft.Extensions.ApiDescription.Server. The owner has requested no builds, so the WP-02 artifact has not been generated or verified. Review and commit it after the owner's build. Runtime contract generation must not initialize storage, the owner, or SQLite.
+In Development, /openapi/v1.json exposes generated controller metadata. A .NET build emits docs/api/wardrobe-v1.json via Microsoft.Extensions.ApiDescription.Server. The owner has requested no builds, so the WP-03 artifact has not been generated or verified. Review and commit it after the owner's build. Runtime contract generation must not initialize storage, the owner, or SQLite.
 
 ## Wardrobe and images
 
@@ -44,13 +44,13 @@ All routes below require the validated owner session. All unsafe calls require X
 |---|---|---|
 | GET | /clothes | Search name/brand/subcategory; category, colour, formality, season, availability, reviewState, includeArchived, page/pageSize. |
 | POST | /clothes | Multipart image + optional name and UUID Idempotency-Key; 201 item details with original/jobs, including on a completed identical retry. |
-| GET | /clothes/{id} | Metadata, versions, private image URLs, and safe current job statuses. |
+| GET | /clothes/{id} | Metadata, versions, private image URLs, safe current jobs, and latest twenty typed suggestions. |
 | PATCH | /clothes/{id} | expectedVersion and supplied editable fields; preserves omitted fields, supports null clearing of nullable fields, marks explicit owner corrections Ready. |
 | POST | /clothes/{id}/approve | expectedVersion and optional corrected fields; explicit Ready confirmation. |
 | POST | /clothes/{id}/archive | expectedVersion; soft archive. |
 | POST | /clothes/{id}/restore | expectedVersion; undo archive. |
 | GET | /clothes/{id}/jobs | Current operation/status, attempt counts, next attempt, and safe errors; no leases/tokens/paths. |
-| POST | /clothes/{id}/jobs/retry | JSON {operation}; 202 for an eligible failed/cancelled operation; one existing job reused. |
+| POST | /clothes/{id}/jobs/retry | JSON {operation}; 202 for failed/cancelled; Tagging also supports successful regeneration or missing legacy jobs; unique current operation. |
 | GET | /images/{id} | Owner-authorized PNG stream, private/no-store and nosniff; no raw filename or storage key. |
 
 Pagination defaults to 24 with a maximum of 100 and API page cap 1,000,000; ordering is CreatedUtc then Id descending. Archived records are excluded by default. Colour matches primary or secondary colour; a specific season also matches AllSeason. Search escapes wildcard characters and uses SQLite LIKE behavior (ASCII case-insensitive; no full Unicode case-folding claim). Queries and the static JSON-season SQL use bound parameters plus the context's owner filter.
@@ -63,6 +63,19 @@ Upload defaults: 15 MiB file plus 64 KiB framing, 25 MP, 16,384-pixel edge, stil
 
 Idempotency keys are owner-scoped and retained for 24 hours. Different content/name returns 409/idempotency_conflict; an active identical request returns 409/upload_in_progress with Retry-After: 2. Unknown form fields/additional files are rejected. Raw filenames/MIME headers do not determine file paths or decoded formats.
 
-Background removal is explicitly unavailable, including fake mode, and yields no Processed derivative; its retry returns 503. Tagging retry returns 503/tagging_unavailable until WP-03. Thumbnail failures retain the Original and manual metadata workflow. See [upload/job documentation](../uploads-and-jobs.md) for leases, fencing, limits, cleanup, and unverified quality/runtime gates.
+Background removal is explicitly unavailable, including fake mode, and yields no Processed derivative; its retry returns 503. Tagging retry returns a safe 503/vision_disabled, vision_consent_required, or vision_configuration_required when unavailable. Thumbnail/tagging failures retain the Original and manual metadata workflow. See [upload/job documentation](../uploads-and-jobs.md) for leases, fencing, limits, cleanup, and unverified quality/runtime gates.
+
+## Recognition and explicit review
+
+| Method | Path | Behavior |
+|---|---|---|
+| GET | /recognition/status | Safe mode/provider/model/capability/availability; no credentials. Configuration readiness does not verify provider health/model support. |
+| GET | /clothes/{id}/suggestions | Latest twenty typed field proposals, uncertainty, provenance, review status, base item version, isStale/isFake, timestamps. |
+| POST | /clothes/{id}/suggestions/{suggestionId}/approve | expectedVersion plus optional manual corrections; apply meaningful certain fields then owner corrections, mark Ready. |
+| POST | /clothes/{id}/suggestions/{suggestionId}/discard | expectedVersion; record discard without applying fields; last current pending proposal can return NeedsReview to Draft. |
+
+All recognition routes require the owner session; mutations require CSRF and are capped at 16 KiB. Approval additionally requires the proposal's base version to match the current item. Conflicts return 409/stale_version, suggestion_stale, or suggestion_already_reviewed. Stale proposals remain readable and can be copied into a manual current-version edit. Null/Unknown/uncertain proposals preserve existing fields; owner corrections can explicitly clear nullable fields. No numeric confidence is claimed; uncertainFields identifies uncertainty. Ready/owner values are never changed by a background completion.
+
+New uploads persist a Tagging job, pending only when recognition is configured/available, otherwise failed with a safe reason. Disabled/fake modes make no external calls. Real mode additionally requires private key/model configuration and host-owner cloud-photo opt-in; there is no enablement/secret-management endpoint. Pending/running duplicate retries return 409. Invalid schema/refusal/incomplete response fails without automatic repair; transient failures have at most three automatic attempts and bounded Retry-After handling. See [recognition/review](../recognition-and-review.md) for the complete schema, privacy, quota, and concurrency contract.
 
 Outfit/trip endpoints and the wardrobe browser UI are not implemented. Controller OpenAPI generation remains configured but unexecuted under the no-build instruction; no current generated artifact is claimed.
