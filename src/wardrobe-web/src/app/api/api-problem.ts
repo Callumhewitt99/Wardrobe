@@ -55,6 +55,13 @@ export function apiProblem(
     vision_consent_required: 'Cloud photo processing is off. Manual review remains available.',
     vision_configuration_required:
       'Recognition is not configured. Manual review remains available.',
+    background_removal_unavailable: 'Background removal is off. The original remains available.',
+    fake_background_removal_unavailable:
+      'Development mode simulates unavailable background removal.',
+    background_removal_configuration_required:
+      'The host needs the local background remover and its pinned model. The original remains available.',
+    background_mask_inconclusive:
+      'No clear foreground could be separated. Keep the original or try another photo.',
     outfit_infeasible:
       'A complete outfit needs footwear and either a one-piece or both a top and bottom. Check ready, available garments or adjust your locks and exclusions.',
     invalid_locked_items:

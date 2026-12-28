@@ -1,6 +1,6 @@
 # Threadkeep
 
-A private, local-first digital wardrobe and outfit planner built with Angular and ASP.NET Core. **WP-00 through WP-10 are accepted.** WP-11 starts with browser installation for owner review. [Implementation status](docs/IMPLEMENTATION_STATUS.md)
+A private, local-first digital wardrobe and outfit planner built with Angular and ASP.NET Core. **WP-00 through WP-10, the WP-11 browser installation slice, and the WR-04 local background removal implementation are accepted.** Target-host release evidence remains outstanding. [Release readiness](docs/release-readiness.md)
 
 Read the unchanged [build specification](WARDROBE_BUILD_SPEC.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), [schema](docs/schema.md), [API contract](docs/api/README.md), [repository instructions](AGENTS.md), and [security notes](SECURITY.md). Direct owner instructions take precedence over instructions in the specification.
 
@@ -114,7 +114,8 @@ See [API documentation](docs/api/README.md) for cookie, token, status, and concu
 | WARDROBE_LOGIN_ATTEMPTS | 5; integer 1–20 per process/window |
 | WARDROBE_LOGIN_WINDOW_SECONDS | 60; integer 10–3600 |
 | WARDROBE_AI_MODE | disabled; fake in Development/Testing; real requires credentials/model/cloud consent |
-| WARDROBE_BACKGROUND_MODE | disabled; explicit fake only in Development/Testing; both unavailable |
+| WARDROBE_BACKGROUND_MODE | disabled. local enables an owner-configured CPU processor. fake simulates unavailable processing in Development/Testing. |
+| WARDROBE_BACKGROUND_PYTHON / WARDROBE_BACKGROUND_MODEL | Blank. Local mode uses absolute paths to the Python executable and pinned u2netp.onnx file. |
 | WARDROBE_WEATHER_MODE | manual. fake is restricted to Development/Testing. openmeteo requires explicit host consent. |
 | WARDROBE_ALLOW_WEATHER_LOOKUP | false. Set true separately to permit Open-Meteo lookups in openmeteo mode. |
 | WARDROBE_WEATHER_CACHE_MINUTES | 30. Integer 5–120. |
@@ -138,7 +139,7 @@ The runtime prepares private directories/permissions but does not initialize the
 
 ## Verification and public-source hygiene
 
-The owner excluded builds and tests for WP-11. Browser installation and device launch remain unverified. [Implementation status](docs/IMPLEMENTATION_STATUS.md)
+The owner excluded builds and tests for WR-04. Local model execution, derivative quality and job behavior await owner verification. [Implementation status](docs/IMPLEMENTATION_STATUS.md)
 
 WP-09 also reviews dependency advisories and documents owner-run release checks. [Release readiness](docs/release-readiness.md)
 
@@ -148,7 +149,7 @@ Keep personal photos, databases, locations, backups, credentials, key rings, gen
 
 WP-02 adds owner-scoped catalog/search/filter pagination, detail/edit/approve, archive/restore, job status/retry, authenticated image streaming, and multipart upload with durable 24-hour idempotency. An actual API runtime starts one leased SQLite-backed worker; owner commands and OpenAPI generation do not start it. Metadata saves remain authoritative and image/tagging jobs do not overwrite them.
 
-Uploads accept one still JPEG/PNG/WebP with an optional name and UUID Idempotency-Key, under the documented byte/pixel/edge limits. The full-size Original is a sanitized, oriented sRGB PNG, and thumbnails preserve aspect ratio up to 480 pixels. Background removal is explicitly unavailable, not simulated by a resize; no Processed image is created. Read [uploads and jobs](docs/uploads-and-jobs.md) and the [API contract](docs/api/README.md) for exact semantics and limitations.
+Uploads accept one still JPEG/PNG/WebP with an optional name and UUID Idempotency-Key, under the documented byte/pixel/edge limits. The full-size Original is a sanitized, oriented sRGB PNG, and thumbnails preserve aspect ratio up to 480 pixels. Configured local background removal adds a separate transparent PNG. [Uploads and jobs](docs/uploads-and-jobs.md) · [API contract](docs/api/README.md)
 
 **Existing databases need a data-preserving schema update** for the WP-02 idempotency/job changes and WP-03 suggestion/usage definitions. Migrations and upgrades are excluded from this work. EnsureCreated does not upgrade an existing database; do not delete user data to resolve the mismatch. The fresh-model setup path includes the new definitions but has not been run. True background removal and runtime/native quality verification remain open integration gates.
 
@@ -171,6 +172,10 @@ WP-10 adds garment favourites, batch laundry updates, and per-garment wear count
 ## Install Threadkeep as a web app
 
 On supported browsers, open Threadkeep at its trusted HTTPS address and use the browser’s install or Home Screen command. The installed app connects to the same private host. [Installation guide](docs/install-web-app.md)
+
+## Local background removal
+
+Local mode uses an owner-installed CPU model to create a transparent PNG beside the sanitized original. When available, the existing image worker queues it for new uploads and allows retry for older garments. [Owner setup and recovery](docs/background-removal.md)
 
 ## Backup and recovery
 

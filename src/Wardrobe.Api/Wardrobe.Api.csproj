@@ -10,4 +10,10 @@
         <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
         <PackageReference Include="Microsoft.Extensions.ApiDescription.Server" Version="10.0.16" PrivateAssets="all" />
     </ItemGroup>
+    <ItemGroup>
+        <None Include="../../tools/image-processing/segment.py" Link="image-processing/segment.py"
+            CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+        <None Include="../../tools/image-processing/requirements.txt" Link="image-processing/requirements.txt"
+            CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    </ItemGroup>
 </Project>

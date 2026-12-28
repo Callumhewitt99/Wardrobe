@@ -161,11 +161,11 @@ public sealed class ClothingCatalog(
         if (!Enum.IsDefined(operation)) throw InvalidFilter();
         if (operation == ProcessingOperation.Tagging && !vision.Status.IsAvailable)
             throw new WardrobeRequestException(503, vision.Status.UnavailableCode!, vision.Status.SafeMessage!);
-        if (operation == ProcessingOperation.BackgroundRemoval && !backgroundRemoval.IsAvailable)
-            throw new WardrobeRequestException(503, backgroundRemoval.UnavailableCode,
-                "Background removal is unavailable. The original remains viewable.");
+        if (operation == ProcessingOperation.BackgroundRemoval && backgroundRemoval.Status is { IsAvailable: false } removal)
+            throw new WardrobeRequestException(503, removal.UnavailableCode!, removal.Detail);
+        await using var transaction = await database.Database.BeginTransactionAsync(cancellationToken);
         var job = await database.ProcessingJobs.SingleOrDefaultAsync(row => row.ItemId == itemId && row.Operation == operation, cancellationToken);
-        if (job is null && operation == ProcessingOperation.Tagging)
+        if (job is null && operation is (ProcessingOperation.Tagging or ProcessingOperation.BackgroundRemoval))
         {
             job = new ProcessingJob
             {
@@ -192,6 +192,7 @@ public sealed class ClothingCatalog(
         {
             throw new WardrobeRequestException(409, "job_already_queued", "This operation already has a current job. Refresh its status.");
         }
+        await transaction.CommitAsync(cancellationToken);
         return Summary(job);
     }
 

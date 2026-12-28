@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { map, timeout } from 'rxjs';
 import { Csrf } from '../auth/csrf';
 import {
+  BackgroundRemovalStatus,
   ClothingDetail,
   ClothingPatch,
   ClothingQuery,
@@ -33,6 +34,11 @@ export class WardrobeClient {
   }
   vision() {
     return this.http.get<VisionStatus>('/api/v1/recognition/status').pipe(timeout(15000));
+  }
+  backgroundRemoval() {
+    return this.http
+      .get<BackgroundRemovalStatus>('/api/v1/clothes/background-removal/status')
+      .pipe(timeout(15000));
   }
   jobs(id: string) {
     return this.http.get<JobSummary[]>(this.path(id) + '/jobs').pipe(timeout(15000));

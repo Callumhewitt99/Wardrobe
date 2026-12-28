@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { apiProblem } from '../api/api-problem';
 import { WardrobeClient } from '../api/wardrobe-client';
-import { VisionStatus } from '../api/wardrobe-contracts';
+import { BackgroundRemovalStatus, VisionStatus } from '../api/wardrobe-contracts';
 import { UploadQueue } from './upload-queue';
 
 @Component({
@@ -17,6 +17,7 @@ export class UploadPage {
   private readonly api = inject(WardrobeClient);
   private readonly destroyRef = inject(DestroyRef);
   readonly vision = signal<VisionStatus | null>(null);
+  readonly background = signal<BackgroundRemovalStatus | null>(null);
   readonly statusError = signal('');
   constructor() {
     this.loadStatus();
@@ -29,6 +30,13 @@ export class UploadPage {
       .subscribe({
         next: (status) => this.vision.set(status),
         error: (error: unknown) => this.statusError.set(apiProblem(error).message),
+      });
+    this.api
+      .backgroundRemoval()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (status) => this.background.set(status),
+        error: () => this.background.set(null),
       });
   }
   choose(event: Event): void {

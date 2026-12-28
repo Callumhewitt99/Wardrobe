@@ -22,7 +22,7 @@ Stop the app and other writers before backing up or restoring. Backup creates a 
 
 ## Provider consent
 
-Default settings keep recognition and styling disabled, trips rule-based with manual weather, and background removal unavailable. Settings shows the active modes and the host’s independent photo, styling, trip and weather consent flags. Change consent and provider values through protected host configuration and restart. Keep provider secrets out of browser settings and request logs. [Optional forecast configuration](wardrobe-enhancements.md#optional-trip-weather)
+Default settings disable recognition, styling and background removal. Trips default to local rules with manual weather. Settings shows the active modes and the host’s independent photo, styling, trip and weather consent flags. Change consent and provider values through protected host configuration and restart. Keep provider secrets out of browser settings and request logs. [Optional forecast configuration](wardrobe-enhancements.md#optional-trip-weather) · [Local background removal](background-removal.md)
 
 Read each disclosure before opting in. Photo recognition can send sanitized garment pixels to OpenAI. Styling and trip planning can send bounded structured text. Provider charges and retention may apply, and the shared hourly request limit is separate from provider billing controls. [Photo recognition privacy](recognition-and-review.md) · [Stylist privacy](stylist-and-outfits.md) · [Trip privacy](trip-planning.md)
 

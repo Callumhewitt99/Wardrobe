@@ -41,6 +41,7 @@ public sealed class SettingsController(IOwnerPreferences preferences, IClothingV
         var textMode = !outfitStatus.IsAvailable ? "RuleBased" : outfitStatus.Source == StylistSource.AI ? "Cloud" : "Fake";
         var tripMode = textMode == "Cloud" && !options.AllowCloudTripPlanning ? "RuleBased" : textMode;
         var weatherStatus = weather.Status;
+        var backgroundStatus = background.Status;
         return
         [
             new("Recognition", aiMode, visionMode, options.Vision.AllowCloudPhotos, visionStatus.SafeMessage ??
@@ -60,9 +61,7 @@ public sealed class SettingsController(IOwnerPreferences preferences, IClothingV
                 _ => "Trip outfits use local rules and manual weather."
             }),
             new("Background removal", options.Providers.Background.ToString(),
-                background.IsAvailable ? "Local" : "Unavailable", null,
-                background.IsAvailable ? "The local image processor is available." :
-                    "Originals and thumbnails are available. True background removal is currently unavailable."),
+                backgroundStatus.IsAvailable ? "Local" : "Unavailable", null, backgroundStatus.Detail),
             new("Weather", weatherStatus.ConfiguredMode.ToString(), weatherStatus.ActiveMode.ToString(),
                 weatherStatus.HostConsent, weatherStatus.ActiveMode switch
                 {

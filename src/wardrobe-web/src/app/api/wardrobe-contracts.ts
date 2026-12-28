@@ -172,6 +172,11 @@ export interface ClothingQuery {
   page?: number;
   pageSize?: number;
 }
+export interface BackgroundRemovalStatus {
+  isAvailable: boolean;
+  unavailableCode: string | null;
+  detail: string;
+}
 export interface VisionStatus {
   mode: string;
   provider: string;

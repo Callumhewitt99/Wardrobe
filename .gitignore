@@ -48,6 +48,10 @@ uploads/
 .dotnet-home/
 .local-tools/
 .local-certs/
+*.onnx
+**/.venv/
+**/__pycache__/
+*.pyc
 **/out-tsc/
 .DS_Store
 Thumbs.db

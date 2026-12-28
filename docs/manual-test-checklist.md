@@ -44,7 +44,7 @@ Tests, fixtures, migrations, and an integration harness remain excluded at the o
 - [ ] Valid still JPEG/PNG/WebP yields one Draft item, a sanitized Original and queued thumbnail; orientation, colour, metadata stripping, size/depth/frame rejection, and HEIC guidance behave as documented.
 - [ ] Same key/content/name returns the same item; changed content/name conflicts; concurrent attempts and process interruption do not create a second garment.
 - [ ] Thumbnail job survives restart, respects retries/fencing, and has one current derivative; native timeout limitations are understood.
-- [ ] Failed derivatives leave the Original/manual metadata available; background removal is clearly unavailable and creates no fake Processed image.
+- [ ] Failed or disabled derivatives leave the Original and manual metadata review available. In local mode a successful background job creates a separate transparent Processed image. [WR-04 checks](background-removal.md#owner-verification)
 - [ ] Search/filters/pagination/archive/restore and explicit metadata null clearing/version conflicts behave as documented.
 - [ ] Image/status/metadata reads cannot access another owner or private filesystem path, and have safe cache/error headers.
 - [ ] Cleanup respects generated-name/grace/reference checks and never removes a referenced image.

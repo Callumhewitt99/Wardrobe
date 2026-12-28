@@ -94,12 +94,12 @@
           (click)="image('Processed')"
           [disabled]="!hasImage('Processed')"
         >
-          Processed
+          Background removed
         </button>
       </div>
       <p class="field-help">
-        The original is sanitized. If a derivative fails, it remains the fallback. Background
-        removal is currently unavailable.
+        The sanitized original remains available. Compare it with the background-removed image to
+        check that the garment edges were preserved.
       </p>
       <section class="processing-panel" aria-labelledby="processing-heading">
         <div class="section-heading">
@@ -120,7 +120,7 @@
         @if (vision(); as vision) {
           @if (vision.mode === 'fake') {
             <p class="notice small">
-              Fake recognition mode: no photo analysis or external request.
+              Fake recognition mode supplies development suggestions locally.
             </p>
           } @else if (vision.isAvailable && vision.sendsPhotos) {
             <p class="notice small">
@@ -135,6 +135,14 @@
             Recognition status is not available yet. Refresh to check again. Manual editing remains
             available.
           </p>
+        }
+        @if (background(); as backgroundStatus) {
+          <p class="field-help">{{ backgroundStatus.detail }}</p>
+        }
+        @if (canStartBackground()) {
+          <button type="button" class="quiet small" (click)="startBackground()">
+            Remove background
+          </button>
         }
         <ul class="job-list">
           @for (job of item.jobs; track job.id) {

@@ -136,14 +136,15 @@ public sealed class ClothingUpload(
             OwnerId = ownerId, ItemId = item.Id, Operation = ProcessingOperation.Thumbnail,
             MaxAttempts = options.MaxJobAttempts, NextAttemptUtc = now
         });
+        var removalStatus = backgroundRemoval.Status;
         database.ProcessingJobs.Add(new ProcessingJob
         {
             OwnerId = ownerId, ItemId = item.Id, Operation = ProcessingOperation.BackgroundRemoval,
-            Status = backgroundRemoval.IsAvailable ? ProcessingStatus.Pending : ProcessingStatus.Failed,
+            Status = removalStatus.IsAvailable ? ProcessingStatus.Pending : ProcessingStatus.Failed,
             MaxAttempts = options.MaxJobAttempts, NextAttemptUtc = now,
-            CompletedUtc = backgroundRemoval.IsAvailable ? null : now,
-            ErrorCode = backgroundRemoval.IsAvailable ? null : backgroundRemoval.UnavailableCode,
-            SafeErrorMessage = backgroundRemoval.IsAvailable ? null : "Background removal is unavailable. Use the original image."
+            CompletedUtc = removalStatus.IsAvailable ? null : now,
+            ErrorCode = removalStatus.UnavailableCode,
+            SafeErrorMessage = removalStatus.IsAvailable ? null : removalStatus.Detail
         });
         database.ProcessingJobs.Add(new ProcessingJob
         {

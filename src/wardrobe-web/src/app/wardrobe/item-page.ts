@@ -30,10 +30,12 @@ import { apiProblem, UiProblem } from '../api/api-problem';
 import { WardrobeClient } from '../api/wardrobe-client';
 import {
   activeJobs,
+  BackgroundRemovalStatus,
   ClothingDetail,
   ClothingPatch,
   ClothingSuggestion,
   ImageKind,
+  JobOperation,
   JobSummary,
   label,
   SuggestionFields,
@@ -73,7 +75,9 @@ export class ItemPage implements UnsavedPage {
   readonly error = signal<UiProblem | null>(null);
   readonly message = signal('');
   readonly vision = signal<VisionStatus | null>(null);
+  readonly background = signal<BackgroundRemovalStatus | null>(null);
   private visionLoading = false;
+  private backgroundLoading = false;
   readonly selectedId = signal<string | null>(null);
   readonly imageKind = signal<ImageKind>('Original');
   readonly imageRevision = signal(0);
@@ -90,6 +94,16 @@ export class ItemPage implements UnsavedPage {
       this.item()?.images.find((image) => image.kind === this.imageKind())?.url ?? this.original(),
   );
   readonly hasProcessing = computed(() => activeJobs(this.item()?.jobs ?? []));
+  readonly canStartBackground = computed(() => {
+    const item = this.item();
+    return (
+      !!item &&
+      !this.busy() &&
+      !!this.original() &&
+      this.background()?.isAvailable === true &&
+      !item.jobs.some((job) => job.operation === 'BackgroundRemoval')
+    );
+  });
   readonly newSavedVersion = computed(() => {
     const editor = this.editor()[0];
     return this.dirty() && editor && editor.item.version !== this.item()?.version;
@@ -98,6 +112,7 @@ export class ItemPage implements UnsavedPage {
     window.addEventListener('beforeunload', this.beforeUnload);
     this.destroyRef.onDestroy(() => window.removeEventListener('beforeunload', this.beforeUnload));
     this.loadVision();
+    this.loadBackground();
     this.route.paramMap
       .pipe(
         map((params) => params.get('id') ?? ''),
@@ -136,6 +151,7 @@ export class ItemPage implements UnsavedPage {
   refresh(): void {
     if (!this.busy()) {
       this.loadVision();
+      this.loadBackground();
       this.refreshes.next();
     }
   }
@@ -173,11 +189,7 @@ export class ItemPage implements UnsavedPage {
   }
   canRetry(job: JobSummary): boolean {
     if (this.busy()) return false;
-    if (
-      job.operation === 'BackgroundRemoval' &&
-      job.errorCode?.includes('background_removal_unavailable')
-    )
-      return false;
+    if (job.operation === 'BackgroundRemoval' && !this.background()?.isAvailable) return false;
     if (job.operation === 'Tagging' && (this.item()?.archivedUtc || !this.vision()?.isAvailable))
       return false;
     return (
@@ -225,17 +237,26 @@ export class ItemPage implements UnsavedPage {
   retry(job: JobSummary): void {
     const item = this.item();
     if (!item || !this.canRetry(job)) return;
+    this.queueJob(item.id, job.operation);
+  }
+  startBackground(): void {
+    const item = this.item();
+    if (item && this.canStartBackground()) this.queueJob(item.id, 'BackgroundRemoval');
+  }
+  private queueJob(id: string, operation: JobOperation): void {
     this.cancelReads.next();
     this.busy.set(true);
     this.error.set(null);
     this.message.set('');
     this.api
-      .retry(item.id, job.operation)
+      .retry(id, operation)
       .pipe(takeUntil(this.cancelMutations), takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
           this.busy.set(false);
-          this.message.set('Processing queued.');
+          this.message.set(
+            operation === 'BackgroundRemoval' ? 'Background removal queued.' : 'Processing queued.',
+          );
           this.refresh();
         },
         error: (error: unknown) => {
@@ -353,6 +374,22 @@ export class ItemPage implements UnsavedPage {
       .subscribe({
         next: (status) => this.vision.set(status),
         error: () => this.vision.set(null),
+      });
+  }
+  private loadBackground(): void {
+    if (this.backgroundLoading) return;
+    this.backgroundLoading = true;
+    this.api
+      .backgroundRemoval()
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => {
+          this.backgroundLoading = false;
+        }),
+      )
+      .subscribe({
+        next: (status) => this.background.set(status),
+        error: () => this.background.set(null),
       });
   }
 }

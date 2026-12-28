@@ -87,6 +87,7 @@ public sealed class ClothingJobRunner(
         {
             var transient = (exception.StatusCode is 503 or 504) &&
                 exception.Code != "image_processor_unavailable" &&
+                exception.Code != LocalBackgroundRemovalOptions.ConfigurationRequiredCode &&
                 !exception.Code.Contains("background_removal_unavailable", StringComparison.Ordinal);
             await FailAsync(job, token, exception.Code, exception.Message, transient);
         }

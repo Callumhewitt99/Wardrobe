@@ -7,17 +7,22 @@ public sealed record WardrobeMediaOptions(
     int OrphanGraceHours = 24);
 
 public sealed record PreparedImage(string StorageKey, int Width, int Height, long ByteCount, string Sha256);
+public sealed record LocalBackgroundRemovalOptions(string? PythonPath, string? ModelPath)
+{
+    public const string ConfigurationRequiredCode = "background_removal_configuration_required";
+}
+public sealed record BackgroundRemovalStatus(bool IsAvailable, string? UnavailableCode, string Detail);
 
 public interface IImageProcessor
 {
     Task<PreparedImage> SanitiseOriginalAsync(string rawStagingPath, CancellationToken cancellationToken);
     Task<PreparedImage> CreateThumbnailAsync(string originalStorageKey, CancellationToken cancellationToken);
     Task<PreparedImage> CreateRecognitionImageAsync(string originalStorageKey, CancellationToken cancellationToken);
+    Task<PreparedImage> CreateBackgroundRemovedImageAsync(string originalStorageKey, CancellationToken cancellationToken);
 }
 
 public interface IBackgroundRemovalProcessor
 {
-    bool IsAvailable { get; }
-    string UnavailableCode { get; }
+    BackgroundRemovalStatus Status { get; }
     Task<PreparedImage> ProcessAsync(string originalStorageKey, CancellationToken cancellationToken);
 }

@@ -1,6 +1,6 @@
-# WP-09 release readiness
+# Release readiness
 
-The owner accepted the WP-09 package. Target Windows PC and iPhone verification remains pending. [Implementation status](IMPLEMENTATION_STATUS.md)
+The owner accepted WP-09 and the WR-04 local background removal implementation. Target Windows PC and iPhone release evidence remains pending. [Implementation status](IMPLEMENTATION_STATUS.md)
 
 ## Dependency review
 
@@ -28,6 +28,8 @@ On the target PC record hardware, OS, release and configuration, dataset size, t
 
 ## Release blockers
 
-- The required automated suite, runnable performance fixture, owner PC setup and recovery rehearsal, and actual iPhone review remain outstanding. Builds and tests were excluded from the implementation session.
-- WR-04 still needs true background removal for the supported fixture images. The UI and Settings disclose the unavailable mode. Original and thumbnail access remain available.
-- Earlier schemas require separate compatibility work where applicable. Owner setup creates a fresh database, and restore accepts the exact compatible schema. Earlier package acceptance did not exercise these release gates.
+- **Windows build and end-to-end acceptance.** Build the current API and browser bundle, then demonstrate fresh owner setup and the wardrobe, outfit, wear and trip flows. Include signed-out access, CSRF, provider-disabled behavior and restart persistence. [P0 release definition](../WARDROBE_BUILD_SPEC.md#12-definition-of-a-minimum-viable-release)
+- **WR-04 behavior on the target host.** Show that the pinned local model produces genuine transparent derivatives on supported images, preserves the originals and thumbnails, and leaves manual review available after failure. [WR-04 verification](background-removal.md#owner-verification)
+- **Recovery and iPhone acceptance.** Rehearse backup and restore into a new root and compare the restored media and records. Verify trusted LAN HTTPS plus camera and gallery upload on the actual iPhone. If the browser installation slice ships with this release, also verify install and launch on Windows and iPhone. [Backup procedure](backup-and-restore.md) · [Device checklist](windows-and-phone.md) · [Installation guide](install-web-app.md)
+- **Automated and performance evidence.** The required P0 suite and end-to-end coverage are deferred, as are the runnable performance fixture and target-PC measurements. Weather case T15 is required if automatic weather is enabled. [Test matrix](../WARDROBE_BUILD_SPEC.md#111-required-test-matrix)
+- **Existing data compatibility.** If the release must carry over older data, confirm a data-preserving path for those schemas. A WP-09 database or backup requires a compatible schema before running the current branch, which includes the P1 favourites field. [Schema compatibility](wardrobe-enhancements.md#favourites-and-laundry)

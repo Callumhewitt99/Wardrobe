@@ -1,8 +1,8 @@
 # Implementation status
 
 Last updated: 2026-12-28
-Target release: P2 browser installation slice
-Active branch: wp-11-installable-web-app, based on accepted WP-10 commit 6e611e2
+Target release: P0 release verification
+Active branch: wr-04-background-removal, based on accepted WP-11 commit 87b0504
 
 | Package | Status | Owner/branch | Evidence / blocker |
 |---|---|---|---|
@@ -17,9 +17,26 @@ Active branch: wp-11-installable-web-app, based on accepted WP-10 commit 6e611e2
 | WP-08 | Accepted and committed | wp-08-trip-frontend | Owner accepted the trip and packing screens. Commit a69b20a. |
 | WP-09 | Accepted and committed | wp-09-local-release | Commit 7adbeb4. Deferred release checks remain recorded below. |
 | WP-10 | Accepted and committed | wp-10-wardrobe-enhancements | Commit 6e611e2. The P1 schema requirement and deferred checks remain recorded below. |
-| WP-11 | Installation slice accepted by owner | wp-11-installable-web-app | Manifest, icons, HTTPS asset serving and browser installation guide. Device verification remains deferred. |
+| WP-11 | Installation slice accepted and committed | wp-11-installable-web-app | Commit 87b0504. Device verification remains deferred. |
+| WR-04 | Accepted by owner | wr-04-background-removal | Target-host derivative quality and job recovery evidence remains outstanding in the release record. |
 
-## WP-11 handoff
+## WR-04 handoff
+
+- Committed the accepted WP-11 installation slice as 87b0504 and created wr-04-background-removal. The owner accepted WR-04 and requested its commit and the remaining release blockers.
+- Added optional CPU U²-Net-p segmentation with pinned Python dependencies and a verified-at-load model digest. The process takes a fixed RGB frame and returns a bounded alpha mask. No raw upload, private garment path or inherited provider key reaches the worker. Native decoding and PNG encoding stay in the shared pipeline.
+- Configured local mode queues new jobs and supports retry for previously unavailable jobs. A successful job writes an authorized transparent Processed image while preserving the sanitized Original and Thumbnail. Disabled, fake, missing-runtime and ineffective-mask outcomes keep manual review available. No database change was required for WR-04. [Owner setup and verification](background-removal.md) · [ADR 0016](decisions/0016-wr04-local-background-removal.md)
+- The owner excluded builds and tests. The release record still needs evidence of genuine transparent derivatives and successful fallback on the target host. [Release blockers](release-readiness.md#release-blockers)
+
+## WR-04 verification
+
+| Check | Result |
+|---|---|
+| Accepted WP-11 Git and secret hygiene | The staged whitespace check and redacted scan passed before commit 87b0504. The new branch started clean. |
+| Source integrity | Parsed 94 C# syntax trees, 6 XML files, 18 JSON files, 43 TypeScript files and the Python worker source. Checked browser imports and templates. The imported specification hash remains unchanged. |
+| Lint, formatting, whitespace and redacted secret scan | Passed. No leaks reported. |
+| Builds, tests, model inference and derivative quality | Deferred. |
+
+## Accepted WP-11 handoff
 
 - The owner accepted WP-10, committed as 6e611e2. The owner accepted the WP-11 installation slice and authorized a separate branch for WR-04 background removal.
 - Started P2 with browser installation under WR-11. Added an origin-relative manifest, Threadkeep icons, explicit HTTPS serving of those public assets, and on-device guidance under More. Browser-managed installation retains the existing host connection and sign-in. [Installation guide](install-web-app.md) · [ADR 0015](decisions/0015-wp11-installable-web-app.md)

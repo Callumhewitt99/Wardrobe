@@ -1,3 +1,4 @@
+using Wardrobe.Application.Images;
 using Wardrobe.Application.Providers;
 using Wardrobe.Application.Recognition;
 using Wardrobe.Application.Security;
@@ -25,6 +26,7 @@ public sealed record WardrobeOptions
     public required StylistProviderOptions Stylist { get; init; }
     public required bool AllowCloudTripPlanning { get; init; }
     public required WeatherOptions Weather { get; init; }
+    public required LocalBackgroundRemovalOptions BackgroundRemoval { get; init; }
 
     public static WardrobeOptions Read(IConfiguration config, IWebHostEnvironment environment)
     {
@@ -42,6 +44,7 @@ public sealed record WardrobeOptions
                 weatherMode),
             Weather = new WeatherOptions(weatherMode, ReadBoolean("WARDROBE_ALLOW_WEATHER_LOOKUP", false),
                 TimeSpan.FromMinutes(ReadInteger("WARDROBE_WEATHER_CACHE_MINUTES", 30, 5, 120))),
+            BackgroundRemoval = new(config["WARDROBE_BACKGROUND_PYTHON"]?.Trim(), config["WARDROBE_BACKGROUND_MODEL"]?.Trim()),
             MaxUploadMiB = ReadInteger("WARDROBE_MAX_UPLOAD_MIB", 15, 1, 15),
             MaxImageMegapixels = ReadInteger("WARDROBE_MAX_IMAGE_MEGAPIXELS", 25, 1, 25),
             JobMaxAttempts = ReadInteger("WARDROBE_JOB_MAX_ATTEMPTS", 3, 1, 3),

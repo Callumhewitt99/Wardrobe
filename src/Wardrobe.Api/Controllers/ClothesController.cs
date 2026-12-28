@@ -12,12 +12,17 @@ namespace Wardrobe.Api.Controllers;
 [Authorize]
 [Route("api/v1/clothes")]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-public sealed class ClothesController(IClothingCatalog catalog, IClothingUpload uploads, WardrobeMediaOptions options) : ControllerBase
+public sealed class ClothesController(IClothingCatalog catalog, IClothingUpload uploads, WardrobeMediaOptions options,
+    IBackgroundRemovalProcessor backgroundRemoval) : ControllerBase
 {
     [HttpGet]
     [ProducesResponseType<PagedResponse<ClothingSummary>>(StatusCodes.Status200OK)]
     public Task<PagedResponse<ClothingSummary>> List([FromQuery] ClothingQueryRequest request, CancellationToken cancellationToken) =>
         catalog.ListAsync(request.ToQuery(), cancellationToken);
+
+    [HttpGet("background-removal/status")]
+    [ProducesResponseType<BackgroundRemovalStatus>(StatusCodes.Status200OK)]
+    public BackgroundRemovalStatus GetBackgroundRemovalStatus() => backgroundRemoval.Status;
 
     [HttpGet("{id:guid}", Name = "GetClothingItem")]
     [ProducesResponseType<ClothingDetail>(StatusCodes.Status200OK)]

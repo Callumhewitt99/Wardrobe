@@ -30,13 +30,15 @@ Normalized output is moved atomically from staging to a new opaque objects/UUID.
 
 One hosted worker polls durable records approximately every two seconds. It uses narrowly scoped system queries to claim due jobs across owners, then processes under a fixed owner context derived from the claimed record, never from request data.
 
-Claims increment attempts atomically and set a unique lease token plus a five-minute lease. The nominal operation timeout is sixty seconds and cooperative; it cannot interrupt a running native codec call. Claims/retries/completions are fenced by token. Completion acquires a SQLite write transaction before replacing the current derivative row, so an expired worker cannot overwrite a newer claim's result.
+Claims increment attempts atomically and set a unique lease token plus a five-minute lease. Operations have a nominal sixty-second deadline. Native codec calls allow cooperative cancellation between calls. Background inference runs in a separate process with a forty-five-second deadline and the host stops it on cancellation. Completion checks the lease token inside a SQLite write transaction before replacing the current derivative row.
 
 Thumbnail output preserves aspect ratio and has a maximum 480-pixel long edge without upscaling. One image row per item/kind and one job per item/operation are enforced. A replacement changes only the derivative record and storage key; it does not edit garment metadata, approval, or availability. The image-row ID and original row creation time remain stable on replacement. Old files are removed only after a successful database commit and reference check.
 
 Transient storage/timeouts retry with bounded exponential delays, at most three automatic attempts (or the configured smaller limit). Permanent errors/configuration problems do not auto-retry. An expired final-attempt lease becomes Failed. Shutdown leaves a running lease recoverable. An explicit owner retry reuses the failed/cancelled job and begins a new bounded attempt budget; it never duplicates the garment.
 
-Background removal is deliberately unavailable in both disabled and fake mode. Upload records an explicit failed/unavailable operation, preserves the Original, and creates no Processed image. Fake mode returns a deterministic fake-unavailable code. This is not a crop/resize represented as background removal and is not WR-04 completion. WP-03 also records a Tagging operation, pending only when recognition is available, otherwise failed with a safe unavailable/consent/configuration reason. Manual metadata editing/approval remains available after any failure. See [recognition/review](recognition-and-review.md) for explicit consent, sanitized 1024-pixel input, separate proposals, and bounded provider calls.
+An upload with configured local background removal queues the operation. Successful segmentation saves a Processed image at the original dimensions with a foreground alpha mask. Disabled and fake modes record an unavailable operation and preserve the Original. If the owner enables the local processor later, retry from the garment page. [Local background removal](background-removal.md)
+
+Tagging is pending when recognition is available and otherwise records a safe unavailable, consent or configuration reason. Manual metadata review remains available after either job fails. [Recognition and review](recognition-and-review.md)
 
 ## Cleanup and private reads
 
@@ -54,4 +56,4 @@ Existing WP-01 databases need an explicit data-preserving schema update for Uplo
 
 The current WP-03 model additionally requires suggestion provenance/version/review fields and ProviderCalls, even when recognition remains disabled. See schema.md for the separate update gate.
 
-Native codec availability, metadata stripping/orientation/colour fidelity, uploads, idempotency under races, restart recovery, stale versions, private reads, cleanup, and performance are unverified. No fixtures/test scripts were added. True background removal remains unavailable; WR-04 is a known release integration gap.
+Native codec availability, metadata stripping/orientation/colour fidelity, uploads, idempotency under races, restart recovery, stale versions, private reads, cleanup, and performance are unverified. The owner’s WR-04 review still needs a successful true derivative and a recovery and failure rehearsal. [WR-04 verification](background-removal.md#owner-verification)

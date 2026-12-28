@@ -42,7 +42,7 @@
     @if (status.mode === 'fake') {
       <strong>Development mode: fake suggestions.</strong>
       <p>
-        No photo analysis or external request takes place. Review and enter the real details
+        The recognition adapter makes no external request. Review and enter the garment details
         yourself.
       </p>
     } @else if (status.isAvailable && status.sendsPhotos) {
@@ -64,10 +64,10 @@
         viewable when processing is unavailable.
       </p>
     }
-    <p class="field-help">
-      Stored originals are sanitized images, not byte-for-byte copies. Uploading does not promise
-      background removal.
-    </p>
+    <p class="field-help">Threadkeep stores a sanitized original with each upload.</p>
+    @if (background(); as backgroundStatus) {
+      <p class="field-help">{{ backgroundStatus.detail }}</p>
+    }
   </section>
 } @else if (statusError()) {
   <div class="notice error" role="alert">

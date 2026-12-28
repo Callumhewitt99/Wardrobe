@@ -108,8 +108,10 @@ builder.Services.AddScoped<IClothingVisionProvider>(services => options.Provider
 builder.Services.AddScoped<IClothingRecognition, ClothingRecognition>();
 builder.Services.AddScoped<ClothingTaggingExecutor>();
 builder.Services.AddSingleton<PrivateAssetStore>();
+builder.Services.AddSingleton(options.BackgroundRemoval);
+builder.Services.AddSingleton<LocalMaskProcess>();
 builder.Services.AddSingleton<IImageProcessor, LocalImageProcessor>();
-builder.Services.AddSingleton<IBackgroundRemovalProcessor, UnavailableBackgroundRemoval>();
+builder.Services.AddSingleton<IBackgroundRemovalProcessor, BackgroundRemoval>();
 builder.Services.AddScoped<IClothingCatalog, ClothingCatalog>();
 builder.Services.AddScoped<IWardrobeStatistics, WardrobeStatistics>();
 builder.Services.AddSingleton(options.Weather);

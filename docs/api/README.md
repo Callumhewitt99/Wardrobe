@@ -63,7 +63,7 @@ Upload defaults: 15 MiB file plus 64 KiB framing, 25 MP, 16,384-pixel edge, stil
 
 Idempotency keys are owner-scoped and retained for 24 hours. Different content/name returns 409/idempotency_conflict; an active identical request returns 409/upload_in_progress with Retry-After: 2. Unknown form fields/additional files are rejected. Raw filenames/MIME headers do not determine file paths or decoded formats.
 
-Background removal is explicitly unavailable, including fake mode, and yields no Processed derivative; its retry returns 503. Tagging retry returns a safe 503/vision_disabled, vision_consent_required, or vision_configuration_required when unavailable. Thumbnail/tagging failures retain the Original and manual metadata workflow. See [upload/job documentation](../uploads-and-jobs.md) for leases, fencing, limits, cleanup, and unverified quality/runtime gates.
+Background removal can create a Processed derivative when the local mode is configured. Its retry returns a safe 503 when unavailable. Tagging retry returns a safe 503 with vision_disabled, vision_consent_required or vision_configuration_required when unavailable. Job failure retains the Original and manual review. [Upload jobs](../uploads-and-jobs.md) · [WR-04 contract](#wr-04-local-background-removal)
 
 ## Recognition and explicit review
 
@@ -167,3 +167,9 @@ POST /trips/{id}/generate still accepts expectedVersion and now accepts weatherC
 ## WP-11 browser installation assets
 
 When WARDROBE_BROWSER_ROOT is configured, the HTTPS browser host serves GET and HEAD for /manifest.webmanifest as application/manifest+json. It serves /threadkeep-192.png, /threadkeep-512.png, /threadkeep-maskable.png and /threadkeep-touch.png as image/png. These public files are only for browser installation and app identity. Installed windows use the existing session, CSRF and private image APIs. [Installation guide](../install-web-app.md)
+
+## WR-04 local background removal
+
+- GET /clothes/background-removal/status requires an owner HTTPS session and returns isAvailable, unavailableCode and a safe detail. Local availability reflects the host configuration. Model startup and mask failures appear on the job.
+- POST /clothes/{id}/jobs/retry with operation=BackgroundRemoval uses the existing owner session and CSRF rules. An enabled host can retry a failed or cancelled job or queue one for a garment that has no record. Active jobs remain fenced against duplicate claims.
+- Successful jobs return a separate Processed PNG in the authenticated clothing image list. The Original and Thumbnail keep their own entries. Unavailable configuration and inconclusive masks retain the original and are terminal until another owner action. Transient failures use the existing bounded retry policy. [Owner setup](../background-removal.md)
