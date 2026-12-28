@@ -21,6 +21,7 @@ using Wardrobe.Application.Providers;
 using Wardrobe.Application.Recognition;
 using Wardrobe.Application.Security;
 using Wardrobe.Application.Styling;
+using Wardrobe.Application.Trips;
 using Wardrobe.Application.Wardrobe;
 using Wardrobe.Core.Entities;
 using Wardrobe.Infrastructure.Images;
@@ -31,6 +32,7 @@ using Wardrobe.Infrastructure.Recognition;
 using Wardrobe.Infrastructure.Security;
 using Wardrobe.Infrastructure.Storage;
 using Wardrobe.Infrastructure.Styling;
+using Wardrobe.Infrastructure.Trips;
 using Wardrobe.Infrastructure.Wardrobe;
 
 var ownerCommand = args.Length > 0 && args[0] == "owner";
@@ -84,6 +86,9 @@ builder.Services.AddScoped<IStylistProvider>(services => options.Providers.Ai sw
 builder.Services.AddScoped<IStylist, Stylist>();
 builder.Services.AddScoped<IOutfitCatalog, OutfitCatalog>();
 builder.Services.AddScoped<IWearHistory, WearHistory>();
+builder.Services.AddSingleton(new TripPlanningOptions(options.AllowCloudTripPlanning));
+builder.Services.AddScoped<ITripCatalog, TripCatalog>();
+builder.Services.AddScoped<ITripGeneration, TripGeneration>();
 builder.Services.AddScoped<IClothingVisionProvider>(services => options.Providers.Ai switch
 {
     AiMode.Fake => services.GetRequiredService<FakeClothingVisionProvider>(),

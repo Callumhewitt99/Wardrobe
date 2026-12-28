@@ -110,3 +110,25 @@ An infeasible wardrobe returns 422/outfit_infeasible with missingCategories and 
 Generation and save are independent. Rule-based fallback returns at most one complete option with an explicit source. [Stylist and persistence details](../stylist-and-outfits.md)
 
 WP-06 uses these existing endpoints from the authenticated browser. It requests ready, available wardrobe items by category for the lock picker. Cancel unsubscribes from the in-flight generation request. Saving maps hydrated items to their selection fields and keeps the submitted generation context. Edits and removal send the displayed outfit version. The wear form sends a calendar date and outfitId, then refreshes recent wear. [Browser workflow and verification](../browser-stylist.md)
+
+## WP-07 trips and packing
+
+All routes require an owner session. Mutations use the existing CSRF token. Every mutation other than create sends the current trip expectedVersion in the body or, for DELETE, in the query. A successful write increments that aggregate version.
+
+| Method | Path | Contract |
+|---|---|---|
+| GET | /trips | page/pageSize, default 1/24, maximum page size 100. Returns summaries ordered by start date and ID descending. |
+| POST | /trips | title, destination, startDate, endDate, optional timeZoneId, preferences and days. Returns the complete trip and its detail URL with status 201. |
+| GET | /trips/{id} | Dates, version, preferences, day inputs and outfits, checklist, plan summary and warnings. |
+| PATCH | /trips/{id} | expectedVersion with optional title, destination, startDate, endDate, timeZoneId, preferences, days and confirmRemovePlannedDays. Returns the updated trip. Explicit null clears timeZoneId. |
+| DELETE | /trips/{id}?expectedVersion=… | Removes the trip and its dependent days, outfits and packing entries. Returns 204. |
+| POST | /trips/{id}/generate | expectedVersion. Validates and replaces the complete generated plan, then returns the trip. |
+| POST | /trips/{id}/packing | expectedVersion, label and optional quantity (default 1). Adds a manual extra and returns the updated trip. |
+| PATCH | /trips/{id}/packing/{entryId} | expectedVersion and isPacked, with optional label and quantity for manual entries. Returns the updated trip. |
+| DELETE | /trips/{id}/packing/{entryId}?expectedVersion=… | Removes a manual extra and returns the updated trip. |
+
+Use YYYY-MM-DD dates for one to fourteen inclusive days. Each entry in days contains date and optional activityNotes, dressCode, weather, eveningActivityNotes and eveningDressCode. An evening activity requests a second outfit. A patch replaces inputs for just the dates in its days list. Use weather.lowC and weather.highC from -60 to 60, plus precipitation Unknown, None, Rain, Snow or Mixed. The preferences fields are allowClothingReuse, maxDistinctClothingItems and hasLaundryAccess.
+
+Day outfits contain label, explanation, sortOrder (0 day, 1 evening) and hydrated garment selections. Packing rows contain id, source (Generated or Manual), clothingItemId when applicable, label, quantity, isPacked, useDates, isUnavailable and optional private imageUrl. Generated quantity is one and only its packed flag is editable. Manual quantities range from 1 to 9999. The plan summary includes generation time, providerSource when used, providerOutfits, localOutfits, needsRegeneration and warnings. The trip's separate warnings describe the current saved inventory and inputs.
+
+A date change that removes planned days returns 409/trip_date_confirmation_required with dates. Confirm only after showing the affected dates. A stale write returns 409/stale_version, and a garment availability change during generation returns 409/trip_inventory_changed. Infeasible generation returns a 422 with dates where applicable. Timeout returns 504/trip_planning_timeout. A failed generation preserves previous outfits and packing. Date edits keep overlaps and prune generated entries that lose all use dates after confirmed removal. [Trip and packing behavior](../trip-planning.md)

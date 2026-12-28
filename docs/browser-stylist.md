@@ -1,6 +1,6 @@
 # WP-06 browser stylist and saved looks
 
-WP-06 uses the existing owner-authenticated WP-05 API. The stylist and saved looks use the same trusted HTTPS origin as the wardrobe. See the owner-run instructions in [README](../README.md).
+WP-06 was accepted and committed as 1fa74ec. The stylist and saved looks use the owner-authenticated WP-05 API on the same trusted HTTPS origin as the wardrobe. Owner-run setup appears in the [README](../README.md).
 
 ## Style and regenerate
 

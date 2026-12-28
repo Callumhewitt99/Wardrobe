@@ -1,4 +1,4 @@
-# Persistence model — WP-05
+# Persistence model — WP-07
 
 Status: implemented in source; database initialization and round trips have not been executed. No migrations or tests are added or run, per owner instruction.
 
@@ -52,3 +52,5 @@ WP-02 adds UploadAttempts, ProcessingJobs.LeaseToken, and the unique current ite
 WP-03 adds ClothingSuggestions.JobId/GenerationId/BaseItemVersion/ReviewStatus, same-owner job linkage and generation uniqueness, plus ProviderCalls. Existing WP-02 schemas also require an explicit data-preserving update; no implicit default/backfill is claimed for historical suggestions. ProviderCalls reservations are committed before external calls and failed/unknown calls remain counted against the rolling hourly quota. Fake rows are auditable but excluded from external quota. Review acquires an item write lock and checks both expectedVersion and suggestion BaseItemVersion before applying fields. Completion never writes proposed metadata; a review-state transition predicts the same next version managed by SaveChangesAsync. See [recognition/review](recognition-and-review.md).
 
 WP-05 makes ProviderCalls.JobId optional so recognition and styling can share the quota. If an existing database still requires a JobId, cloud styling cannot reserve an invocation and falls back to local generation. The owner manages schema changes separately. Outfit and wear writes use the existing tables. [Stylist and outfit handoff](stylist-and-outfits.md)
+
+WP-07 uses the existing Trip, TripDay, TripDayOutfit, TripDayOutfitItem and PackingEntry mappings. Trip.Version guards day, plan and packing changes. PreferencesJson holds reuse settings, per-date dress and evening inputs, and the most recent generation summary. TripDay keeps daytime activity notes and manual weather. DateOnly fields retain calendar dates. Packing use dates are derived from the day/outfit joins. Regeneration updates the outfit and packing rows together and keeps retained generated entry IDs and flags. [Trip planner handoff](trip-planning.md)

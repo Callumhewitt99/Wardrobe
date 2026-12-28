@@ -1,6 +1,6 @@
 # Threadkeep
 
-A private, local-first digital wardrobe and outfit planner built with Angular and ASP.NET Core. **WP-00 through WP-05 are accepted. WP-06 adds browser styling, saved looks and wear logging for owner review.** Trip planning remains later work.
+A private, local-first digital wardrobe and outfit planner built with Angular and ASP.NET Core. **WP-00 through WP-06 are accepted. WP-07 adds the trip and packing API for owner review.** Trip screens remain WP-08.
 
 Read the unchanged [build specification](WARDROBE_BUILD_SPEC.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), [schema](docs/schema.md), [API contract](docs/api/README.md), [repository instructions](AGENTS.md), and [security notes](SECURITY.md). Direct owner instructions take precedence over instructions in the specification.
 
@@ -124,6 +124,7 @@ See [API documentation](docs/api/README.md) for cookie, token, status, and concu
 | WARDROBE_FAKE_VISION_SCENARIO | valid; also invalid, timeout, unavailable; Development/Testing only |
 | WARDROBE_STYLIST_MODEL | Blank. Cloud styling requires an owner-selected model that supports strict structured output. |
 | WARDROBE_ALLOW_CLOUD_STYLING | false. Separate host-owner consent for text styling. |
+| WARDROBE_ALLOW_CLOUD_TRIP_PLANNING | false. Optional trip assistance also requires available real text styling. |
 | WARDROBE_STYLIST_CANDIDATES_PER_SLOT | 8. Integer 1–12. |
 | WARDROBE_STYLIST_CANDIDATE_LIMIT | 60. Integer 18–60, including locks. |
 | WARDROBE_FAKE_STYLIST_SCENARIO | valid, invalid-id, duplicate-slot, timeout or no-result. Development/Testing only. |
@@ -134,9 +135,9 @@ The runtime prepares private directories/permissions but does not initialize the
 
 ## Verification and public-source hygiene
 
-The owner excluded builds and tests for WP-06. Compilation, OpenAPI generation, browser workflows, SQLite behavior and provider compatibility remain unverified. Review the implementation status for source checks and pending owner verification.
+The owner excluded builds and tests for WP-07. Compilation, OpenAPI generation, SQLite transactions, trip planning at runtime and provider compatibility remain unverified. Browser checks from previous work also remain deferred.
 
-WP-06 checks cover Angular lint, formatting, source integrity and secrets. CI remains untriggered for this work.
+WP-07 checks cover source, configuration and secrets. WP-06 Angular lint and formatting results remain recorded in implementation status. CI remains untriggered for this work.
 
 Keep personal photos, databases, locations, backups, credentials, key rings, generated images, and logs out of Git. Ignore rules cover local data/caches/IDE artifacts; review staged files before publishing. This public source repo does not authorize public application hosting. [Implementation status](docs/IMPLEMENTATION_STATUS.md) records actual checks, remaining owner actions, and the next package gate.
 
@@ -155,3 +156,5 @@ WP-04 adds the browser workflows and responsive sidebar/bottom navigation. The s
 WP-05 generates complete outfit proposals from eligible wardrobe garments, preserves locks and returns a labelled rule-based option when cloud styling is off or unavailable. Explicit saves recheck current eligibility. Wear events keep the original garment IDs when a saved outfit changes or is removed. Cloud styling is optional, sends text and a bounded candidate list, and shares the hourly invocation limit with recognition. It requires separate host consent and private configuration. The owner-run setup and remaining schema/provider verification are documented. [Stylist and outfit handoff](docs/stylist-and-outfits.md)
 
 WP-06 adds the Stylist and Saved looks screens. Generate from an occasion, keep or skip wardrobe pieces while regenerating, and save a complete option. Open a saved look to edit its name and notes, record a wear date, or remove it while retaining past wear snapshots. [Browser stylist handoff](docs/browser-stylist.md)
+
+WP-07 adds inclusive trips of up to 14 days, per-day and evening activities, manual weather, plan generation and a packing checklist with garment use dates. Regeneration preserves manual entries and packed flags for retained garments. Optional real trip assistance requires separate host consent and uses the existing stylist provider quota. [Trip planning handoff](docs/trip-planning.md)

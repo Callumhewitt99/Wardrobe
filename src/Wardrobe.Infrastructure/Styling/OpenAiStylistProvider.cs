@@ -26,6 +26,7 @@ public sealed class OpenAiStylistProvider(HttpClient client, StylistProviderOpti
         Top can be BaseTop or MidLayer, but no garment may be repeated. Other categories must match their slot.
         An accessory slot may repeat with different IDs. Return at most the requested number of distinct outfits.
         Consider formality and a suitable outer layer for cold or wet conditions, when available.
+        When preferredItemIds are supplied, prefer compatible garments already selected for the trip.
         Return short titles and explanations grounded in the supplied wardrobe and manual conditions.
         Do not repeat personal text from the occasion or garment labels verbatim.
         If correction is populated, it is a server validation code. Fix the indicated class of error.

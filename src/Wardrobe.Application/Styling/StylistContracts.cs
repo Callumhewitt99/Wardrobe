@@ -28,7 +28,8 @@ public sealed record ProviderSelection(Guid ClothingItemId, OutfitSlot Slot);
 public sealed record ProviderOutfit(string Title, string Explanation, IReadOnlyList<ProviderSelection> Items);
 public sealed record ProviderBatch(int SchemaVersion, IReadOnlyList<ProviderOutfit> Suggestions, IReadOnlyList<string> Warnings);
 public sealed record StylistProviderRequest(string Occasion, Formality DressCode, ManualWeather? Weather, int Count,
-    IReadOnlyList<ProviderSelection> LockedItems, IReadOnlyList<ProviderCandidate> Candidates, string? Correction);
+    IReadOnlyList<ProviderSelection> LockedItems, IReadOnlyList<ProviderCandidate> Candidates, string? Correction,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<Guid>? PreferredItemIds = null);
 public sealed record StylistProviderStatus(StylistSource Source, bool IsAvailable, string? UnavailableReason);
 
 public interface IStylistProvider

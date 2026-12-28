@@ -20,6 +20,7 @@ public sealed record WardrobeOptions
     public required VisionOptions Vision { get; init; }
     public required StylistLimits StylistLimits { get; init; }
     public required StylistProviderOptions Stylist { get; init; }
+    public required bool AllowCloudTripPlanning { get; init; }
 
     public static WardrobeOptions Read(IConfiguration config, IWebHostEnvironment environment)
     {
@@ -42,6 +43,7 @@ public sealed record WardrobeOptions
                 ReadInteger("WARDROBE_LOGIN_WINDOW_SECONDS", 60, 10, 3600)),
             StylistLimits = new StylistLimits(ReadInteger("WARDROBE_STYLIST_CANDIDATES_PER_SLOT", 8, 1, 12),
                 ReadInteger("WARDROBE_STYLIST_CANDIDATE_LIMIT", 60, 18, 60)),
+            AllowCloudTripPlanning = ReadBoolean("WARDROBE_ALLOW_CLOUD_TRIP_PLANNING", false),
             Stylist = new StylistProviderOptions
             {
                 ApiKey = config["WARDROBE_AI_API_KEY"],

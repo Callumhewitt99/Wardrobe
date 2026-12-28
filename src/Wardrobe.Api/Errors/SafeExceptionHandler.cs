@@ -3,6 +3,7 @@ using Wardrobe.Application.Contracts;
 using Wardrobe.Application.Recognition;
 using Wardrobe.Application.Security;
 using Wardrobe.Application.Styling;
+using Wardrobe.Application.Trips;
 using Wardrobe.Application.Wardrobe;
 
 namespace Wardrobe.Api.Errors;
@@ -12,6 +13,13 @@ public sealed class SafeExceptionHandler(ILogger<SafeExceptionHandler> logger) :
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken cancellationToken)
     {
+        if (exception is TripException trip)
+        {
+            var problem = ApiProblems.Create(context, trip.Status, trip.Code, trip.Message);
+            if (trip.Dates.Count != 0) problem.Extensions["dates"] = trip.Dates;
+            await ApiProblems.WriteAsync(context, problem);
+            return true;
+        }
         if (exception is OutfitSelectionException selection)
         {
             var problem = ApiProblems.Create(context, selection.StatusCode, selection.Code, selection.Message);

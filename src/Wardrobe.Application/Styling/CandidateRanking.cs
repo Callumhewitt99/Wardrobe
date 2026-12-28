@@ -6,10 +6,11 @@ public static class CandidateRanking
 {
     public static IReadOnlyList<StyleCandidate> Select(IEnumerable<StyleCandidate> candidates, StylistContext context,
         StylistLimits limits, DateOnly today, Formality preferredFormality, IReadOnlyCollection<Colour> preferred,
-        IReadOnlyCollection<Colour> disliked)
+        IReadOnlyCollection<Colour> disliked, Func<StyleCandidate, int>? priorityAdjustment = null)
     {
         var ordered = candidates.Where(item => OutfitRules.Slots.Any(slot => OutfitRules.Fits(item.Category, slot)))
-            .OrderByDescending(item => Score(item, context, today, preferredFormality, preferred, disliked))
+            .OrderByDescending(item => Score(item, context, today, preferredFormality, preferred, disliked) +
+                (priorityAdjustment?.Invoke(item) ?? 0))
             .ThenBy(item => item.Id).ToArray();
         var locked = context.Locks.Select(item => item.ClothingItemId).ToHashSet();
         var result = ordered.Where(item => locked.Contains(item.Id)).ToDictionary(item => item.Id);
