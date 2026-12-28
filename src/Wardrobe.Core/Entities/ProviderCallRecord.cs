@@ -5,7 +5,7 @@ public sealed class ProviderCallRecord : IOwnedEntity
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid OwnerId { get; set; }
-    public Guid JobId { get; set; }
+    public Guid? JobId { get; set; }
     public required string ProviderName { get; set; }
     public string? ModelId { get; set; }
     public bool IsExternal { get; set; }

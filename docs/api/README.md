@@ -78,10 +78,33 @@ All recognition routes require the owner session; mutations require CSRF and are
 
 New uploads persist a Tagging job, pending only when recognition is configured/available, otherwise failed with a safe reason. Disabled/fake modes make no external calls. Real mode additionally requires private key/model configuration and host-owner cloud-photo opt-in; there is no enablement/secret-management endpoint. Pending/running duplicate retries return 409. Invalid schema/refusal/incomplete response fails without automatic repair; transient failures have at most three automatic attempts and bounded Retry-After handling. See [recognition/review](../recognition-and-review.md) for the complete schema, privacy, quota, and concurrency contract.
 
-Outfit/trip endpoints are not implemented. WP-04 supplies the browser wardrobe source against these contracts, with owner-run same-origin HTTPS development setup. Controller OpenAPI generation remains configured but unexecuted under the no-build instruction; no current generated artifact is claimed.
+WP-04 supplies the browser wardrobe with owner-run same-origin HTTPS development setup. WP-05 adds the stylist, outfit and wear endpoints below. Controller OpenAPI generation remains deferred to the owner build.
 
 ## WP-04 browser consumer
 
 The typed Angular client consumes existing endpoints without accepting client-supplied owner/internal fields. Native metadata forms send differences and explicitly edited fields plus expectedVersion; suggestion approval uses the same correction DTO. Untouched, unchanged fields do not override a proposal, but a deliberate edit back to its baseline remains an explicit correction. Stale responses cannot intentionally replace dirty form state, and 409 retains edits until explicit reload. All state-changing requests bootstrap session-bound CSRF; only csrf_invalid gets one automatic pre-action replay. Other mutations and upload errors require explicit retry.
 
 Uploads send a neutral multipart filename, one file per request, and a stable UUID Idempotency-Key across retries. The client queue is bounded/in-memory and is not a persistent recovery mechanism after tab/session loss. Item pages poll lightweight /jobs while visible, fetching detail on job change and stopping on terminal/error/navigation. Private image URLs are relative/allowlisted and use cookie authorization. Browser guards are UX only; backend owner filters/validation remain authoritative. See [browser handoff](../browser-wardrobe.md) for exact limits, privacy, HTTPS setup, and unverified integration checks. No browser/API flow was executed during implementation.
+
+## WP-05 stylist, outfits and wear
+
+All routes use the existing owner session and safe no-store responses. Mutations require the session's CSRF token.
+
+| Method | Path | Contract |
+|---|---|---|
+| POST | /stylist/generate | occasion, optional dressCode and weather, optional lockedItems and excludedItemIds, count 1–3. Returns 200 with source, suggestions and warnings. |
+| POST | /outfits | name, occasion, items, optional dressCode, weather, explanation, notes and source. Returns 201 and the saved outfit URL. |
+| GET | /outfits | page/pageSize. Returns paged saved details and current garment warnings. |
+| GET | /outfits/{id} | Saved detail with version, timestamps, hydrated garments and warnings. |
+| PATCH | /outfits/{id} | expectedVersion plus name, notes or a complete replacement items array. Returns 200. Explicit null clears notes. |
+| DELETE | /outfits/{id}?expectedVersion=… | Removes the saved outfit and preserves historical wear item IDs. Returns 204. |
+| POST | /wear-events | wornDate in YYYY-MM-DD, optional notes and exactly one of outfitId or itemIds. Returns 201 with the garment snapshot. |
+| GET | /wear-events | Optional outfitId, clothingItemId, from, through, page and pageSize. Returns paged snapshots ordered by wear date, creation and ID descending. |
+
+Selections use clothingItemId and slot. Save and replacement selections can also set isLocked. Generation treats every lockedItems entry as a lock. Suggestions use title, explanation and items. Hydrated items include clothingItemId, slot, isLocked, name, category, primaryColour, availability, reviewState, isArchived and a private imageUrl. For save, send only the selection fields from each hydrated item. Saved source is the owner's Manual or AI attribution and defaults to Manual. Rule-based and fake suggestions save as Manual. Generation source values are RuleBased, Fake and AI.
+
+Weather is optional and manual. It accepts temperatureC from -60 to 60, precipitation Unknown/None/Rain/Snow/Mixed and source Manual. An omitted dress code becomes Unknown. The owner's default preference can still influence local ranking. Occasion is bounded to 500 characters. Generation allows at most ten locks and 100 distinct exclusions. Save/edit allow up to ten selected garments. Page size defaults to 24 and caps at 100.
+
+An infeasible wardrobe returns 422/outfit_infeasible with missingCategories and remediation in detail. Top and Bottom form one route to completion and OnePiece is an alternative. A bad lock returns 422/invalid_locked_items. Saving an ineligible selection returns 422/outfit_items_unavailable and a slot/coverage violation returns 422/invalid_outfit. Refresh and retry if every proposal becomes invalid during generation (409/outfit_inventory_changed). Stale saved outfit edits return 409/stale_version with currentVersion. A concurrent generation request can return 429 while the current request finishes.
+
+Generation and save are independent, so generating can never create an outfit. Rule-based fallback returns at most one complete option with an explicit source. The browser stylist and saved looks are WP-06. [Stylist and persistence details](../stylist-and-outfits.md)

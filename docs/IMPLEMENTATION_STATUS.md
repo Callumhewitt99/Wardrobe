@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-28
 Target release: P0
-Active branch: wp-04-wardrobe-frontend, based on accepted WP-03 commit 265c6fe
+Active branch: wp-05-stylist-engine, based on accepted WP-04 commit 810d935
 
 | Package | Status | Owner/branch | Evidence / blocker |
 |---|---|---|---|
@@ -10,19 +10,42 @@ Active branch: wp-04-wardrobe-frontend, based on accepted WP-03 commit 265c6fe
 | WP-01 | Accepted and committed | wp-01-owner-auth | Owner accepted; commit 1234f97. Builds/tests/runtime were not run. |
 | WP-02 | Accepted and committed | wp-02-wardrobe-upload | Owner accepted; commit abb65c5. Earlier schema/native/background-removal limitations remain documented; unrun checks are not represented as passing. |
 | WP-03 | Accepted and committed | wp-03-clothing-review | Owner accepted; commit 265c6fe. Builds/tests/live smoke/schema integration remain deferred; acceptance does not imply unrun checks passed. |
-| WP-04 | Accepted by owner | wp-04-wardrobe-frontend | Owner accepted the browser wardrobe and authorized its commit. Build and device verification remain deferred. |
-| WP-05 | Authorized | — | Begin on a new branch after committing WP-04. |
-| WP-06 | Not started | — | Depends on WP-04 and WP-05. |
+| WP-04 | Accepted and committed | wp-04-wardrobe-frontend | Owner accepted the browser wardrobe. Commit 810d935. Build and device verification remain deferred. |
+| WP-05 | Accepted by owner | wp-05-stylist-engine | Owner accepted stylist generation, saved outfits and wear snapshots. Runtime verification remains deferred. |
+| WP-06 | Authorized | — | Begin on a new branch after committing WP-05. |
 | WP-07 | Not started | — | Depends on WP-05. |
 | WP-08 | Not started | — | Depends on WP-04 and WP-07. |
 | WP-09 | Not started | — | Depends on WP-01 through WP-08. |
 | WP-10 | Not started | — | Requires accepted P0 release. |
 | WP-11 | Not started | — | Requires accepted P0 release and separate approval. |
 
-## WP-04 handoff
+## WP-05 handoff
+
+- WP-04 was accepted and committed as 810d935. WP-05 started from that commit on wp-05-stylist-engine. The owner accepted WP-05 and requested its commit and a new WP-06 branch.
+- WP-05 covers the backend of WR-05 and WR-06, including generation, locks and exclusions, owner-scoped save/list/edit/delete and wear-event history. WP-06 will add the browser flows. Trips remain later work.
+- Application owns slot rules, ranking, provider contracts and strict schema validation. Infrastructure owns the eligible inventory query, current wardrobe hydration, durable quota and transaction boundaries. The deterministic fallback returns one complete option when feasible and reports missing categories when it cannot form one.
+- Real styling uses the fixed OpenAI Responses adapter with the selected private model and separate text consent. It has a 30-second per-call deadline and a 65-second cooperative provider budget. Invalid proposals can trigger one correction. Provider failures use local fallback. The fake provider can simulate invalid IDs, duplicate slots, timeout and empty output. No provider was called or enabled.
+- Outfit writes revalidate current eligibility and slot rules. Edits and deletes require the outfit version. Wear records snapshot the item IDs in the same transaction and preserve them when the outfit changes or is removed.
+- The audit model uses optional ProviderCalls.JobId for text styling. Existing databases that require a JobId need a separate compatible schema before reserving cloud calls. Local generation and outfit persistence use the existing wardrobe, outfit and wear tables. Migrations and database upgrades were excluded.
+- [Stylist and wear handoff](stylist-and-outfits.md), [API](api/README.md), [schema](schema.md) and [ADR 0009](decisions/0009-wp05-stylist-and-wear.md) describe the contract.
+
+## WP-05 verification
+
+| Check | Result |
+|---|---|
+| Accepted WP-04 source scan and Git | Whitespace and redacted secret scan passed before commit 810d935. The new branch started clean. |
+| Official documentation and installed API references | Reviewed Responses structured output and Microsoft.Data.Sqlite transaction behavior, and checked the installed HttpClient handler and redaction declarations. |
+| Source review | Reviewed candidate/lock invariants, schema checks, owner filters, slot and version validation, outfit/wear transaction boundaries, quota and consent. |
+| Source/config integrity | Inspected 169 files, parsed 18 JSON and six project/config XML files, and checked inward project references. The imported specification's SHA-256 remains unchanged. git diff --check passed. |
+| Redacted Gitleaks scan | Exit 0. No leaks found. |
+| Builds, tests, startup, schema upgrades and live calls | Deferred by owner instruction or separate provider consent. API contract generation and live model support remain unverified. |
+
+Owner verification still covers compilation and generated OpenAPI, SQLite availability races, immutable wear snapshots, rule-based/fake flows, and separately consented cloud compatibility. The owner authorized WP-06. The existing native image and browser verification items below remain open.
+
+## Accepted WP-04 handoff (historical package scope)
 
 - The owner accepted WP-03, requested its commit and a new branch, and excluded builds and tests. WP-04 began at 265c6fe on wp-04-wardrobe-frontend. The owner has now accepted WP-04 and authorized its commit and a new WP-05 branch.
-- Scope: WP-04 / WR-01–WR-03 and wardrobe/auth portions of WR-08. T02/T03/T04/T06/T07/T16/T18/T20/T22 have frontend source groundwork only; no test/runtime success is claimed. WP-05 has not started.
+- Scope: WP-04 / WR-01–WR-03 and wardrobe/auth portions of WR-08. T02/T03/T04/T06/T07/T16/T18/T20/T22 have frontend source groundwork. Runtime verification remains deferred.
 - Client architecture: strict standalone OnPush components, lazy guarded routes, typed DTOs/controlled values and focused API/CSRF/session/queue boundaries; native semantic forms. No new dependency, fixture/test script, migration, backend use case, provider setting, or schema change.
 - Authentication: HTTPS-only password submission, session restoration, safe errors and allowlisted return paths; explicit session-bound CSRF bootstrap/refresh and at most one pre-action csrf_invalid replay. Session revision fences late 401s and token responses. Cookie auth remains server-authoritative; no persistent client credential/token store.
 - Catalog/Today: actual inventory/review counts and recent garments; URL-backed search/category/colour/season/formality/availability/review/archive filters and stable pagination, loading/empty/error/retry states. No fake wardrobe or unavailable outfit/trip content presented as complete.

@@ -1,0 +1,71 @@
+{
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "enum": [
+        1
+      ]
+    },
+    "suggestions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "explanation": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "clothingItemId": {
+                  "type": "string"
+                },
+                "slot": {
+                  "type": "string",
+                  "enum": [
+                    "BaseTop",
+                    "Bottom",
+                    "OnePiece",
+                    "MidLayer",
+                    "Outerwear",
+                    "Footwear",
+                    "Accessory"
+                  ]
+                }
+              },
+              "required": [
+                "clothingItemId",
+                "slot"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "title",
+          "explanation",
+          "items"
+        ],
+        "additionalProperties": false
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "suggestions",
+    "warnings"
+  ],
+  "additionalProperties": false
+}

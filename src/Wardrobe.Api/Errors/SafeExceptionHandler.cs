@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Wardrobe.Application.Contracts;
 using Wardrobe.Application.Recognition;
 using Wardrobe.Application.Security;
+using Wardrobe.Application.Styling;
 using Wardrobe.Application.Wardrobe;
 
 namespace Wardrobe.Api.Errors;
@@ -11,6 +12,13 @@ public sealed class SafeExceptionHandler(ILogger<SafeExceptionHandler> logger) :
 {
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken cancellationToken)
     {
+        if (exception is OutfitSelectionException selection)
+        {
+            var problem = ApiProblems.Create(context, selection.StatusCode, selection.Code, selection.Message);
+            if (selection.Code == "outfit_infeasible") problem.Extensions["missingCategories"] = selection.MissingCategories;
+            await ApiProblems.WriteAsync(context, problem);
+            return true;
+        }
         if (exception is VisionProviderException vision)
         {
             await ApiProblems.WriteAsync(context, ApiProblems.Create(context, 502, vision.Code, vision.Message));

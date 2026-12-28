@@ -20,6 +20,7 @@ using Wardrobe.Application.Images;
 using Wardrobe.Application.Providers;
 using Wardrobe.Application.Recognition;
 using Wardrobe.Application.Security;
+using Wardrobe.Application.Styling;
 using Wardrobe.Application.Wardrobe;
 using Wardrobe.Core.Entities;
 using Wardrobe.Infrastructure.Images;
@@ -29,6 +30,7 @@ using Wardrobe.Infrastructure.Providers;
 using Wardrobe.Infrastructure.Recognition;
 using Wardrobe.Infrastructure.Security;
 using Wardrobe.Infrastructure.Storage;
+using Wardrobe.Infrastructure.Styling;
 using Wardrobe.Infrastructure.Wardrobe;
 
 var ownerCommand = args.Length > 0 && args[0] == "owner";
@@ -63,16 +65,25 @@ builder.Services.AddSingleton(options.Authentication);
 builder.Services.AddSingleton(storage);
 builder.Services.AddSingleton(mediaOptions);
 builder.Services.AddSingleton(options.Vision);
+builder.Services.AddSingleton(options.Stylist);
+builder.Services.AddSingleton(options.StylistLimits);
 builder.Services.AddSingleton<DisabledClothingVisionProvider>();
 builder.Services.AddSingleton<FakeClothingVisionProvider>();
 builder.Services.AddHttpClient<OpenAiClothingVisionProvider>(client => client.Timeout = Timeout.InfiniteTimeSpan)
-    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler
-    {
-        AllowAutoRedirect = false, UseCookies = false, MaxConnectionsPerServer = 1,
-        MaxResponseHeadersLength = 16, ConnectTimeout = TimeSpan.FromSeconds(10),
-        MaxResponseDrainSize = 0,
-        AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate | DecompressionMethods.Brotli
-    });
+    .ConfigurePrimaryHttpMessageHandler(CreateProviderHandler).RedactLoggedHeaders(_ => true);
+builder.Services.AddHttpClient<OpenAiStylistProvider>(client => client.Timeout = Timeout.InfiniteTimeSpan)
+    .ConfigurePrimaryHttpMessageHandler(CreateProviderHandler).RedactLoggedHeaders(_ => true);
+builder.Services.AddSingleton<DisabledStylistProvider>();
+builder.Services.AddSingleton<FakeStylistProvider>();
+builder.Services.AddScoped<IStylistProvider>(services => options.Providers.Ai switch
+{
+    AiMode.Fake => services.GetRequiredService<FakeStylistProvider>(),
+    AiMode.Real => services.GetRequiredService<OpenAiStylistProvider>(),
+    _ => services.GetRequiredService<DisabledStylistProvider>()
+});
+builder.Services.AddScoped<IStylist, Stylist>();
+builder.Services.AddScoped<IOutfitCatalog, OutfitCatalog>();
+builder.Services.AddScoped<IWearHistory, WearHistory>();
 builder.Services.AddScoped<IClothingVisionProvider>(services => options.Providers.Ai switch
 {
     AiMode.Fake => services.GetRequiredService<FakeClothingVisionProvider>(),
@@ -167,6 +178,11 @@ builder.Services.AddAntiforgery(antiforgery =>
 builder.Services.Configure<MvcOptions>(mvc => mvc.Filters.AddService<ApiAntiforgeryFilter>(1000));
 builder.Services.AddRateLimiter(limiter =>
 {
+    limiter.AddConcurrencyLimiter("owner-stylist", limit =>
+    {
+        limit.PermitLimit = 1;
+        limit.QueueLimit = 0;
+    });
     limiter.AddConcurrencyLimiter("owner-upload", limit =>
     {
         limit.PermitLimit = 2;
@@ -214,5 +230,13 @@ if (app.Environment.IsDevelopment())
 app.Logger.LogInformation("Provider modes: AI={Ai}; background={Background}; weather={Weather}. Cloud recognition remains gated by explicit configuration and consent.",
     options.Providers.Ai, options.Providers.Background, options.Providers.Weather);
 await app.RunAsync();
+
+static SocketsHttpHandler CreateProviderHandler() => new()
+{
+    AllowAutoRedirect = false, UseCookies = false, MaxConnectionsPerServer = 1,
+    MaxResponseHeadersLength = 16, ConnectTimeout = TimeSpan.FromSeconds(10),
+    MaxResponseDrainSize = 0,
+    AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate | DecompressionMethods.Brotli
+};
 
 public partial class Program { }

@@ -1,6 +1,6 @@
 # Threadkeep
 
-A private, local-first digital wardrobe and outfit planner built with Angular and ASP.NET Core. **WP-00 through WP-03 are accepted. WP-04's wardrobe frontend is implemented in source and awaits owner review.** Sign-in, catalog/filtering, uploads, detail/review, and archive/restore are wired to the local API; browser/runtime acceptance is unverified. Stylist and trips remain later work.
+A private, local-first digital wardrobe and outfit planner built with Angular and ASP.NET Core. **WP-00 through WP-04 are accepted. WP-05 adds the stylist, saved outfit and wear history APIs for owner review.** Browser styling and saved looks remain WP-06.
 
 Read the unchanged [build specification](WARDROBE_BUILD_SPEC.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), [schema](docs/schema.md), [API contract](docs/api/README.md), [repository instructions](AGENTS.md), and [security notes](SECURITY.md). Direct owner instructions take precedence over instructions in the specification.
 
@@ -122,7 +122,11 @@ See [API documentation](docs/api/README.md) for cookie, token, status, and concu
 | WARDROBE_VISION_MODEL / WARDROBE_AI_API_KEY | Blank; real recognition requires a privately configured compatible model/key |
 | WARDROBE_ALLOW_CLOUD_PHOTOS | false; explicit host-owner consent required for real recognition |
 | WARDROBE_FAKE_VISION_SCENARIO | valid; also invalid, timeout, unavailable; Development/Testing only |
-| WARDROBE_STYLIST_MODEL | Unused placeholder; stylist is later work |
+| WARDROBE_STYLIST_MODEL | Blank. Cloud styling requires an owner-selected model that supports strict structured output. |
+| WARDROBE_ALLOW_CLOUD_STYLING | false. Separate host-owner consent for text styling. |
+| WARDROBE_STYLIST_CANDIDATES_PER_SLOT | 8. Integer 1–12. |
+| WARDROBE_STYLIST_CANDIDATE_LIMIT | 60. Integer 18–60, including locks. |
+| WARDROBE_FAKE_STYLIST_SCENARIO | valid, invalid-id, duplicate-slot, timeout or no-result. Development/Testing only. |
 
 Real recognition sends a sanitized, downscaled garment photo to OpenAI and may incur charges. No model/key/consent is enabled by default. Read the [recognition privacy and review contract](docs/recognition-and-review.md) before setting cloud consent. store:false does not promise zero provider retention. Settings require a restart; no browser consent/settings flow exists yet.
 
@@ -130,9 +134,9 @@ The runtime prepares private directories/permissions but does not initialize the
 
 ## Verification and public-source hygiene
 
-No builds or tests were run for WP-04. No owner/database was created, reset, upgraded, or seeded; no certificates, photos, app servers, browser sessions, or live provider calls were created/run. Strict-template compilation, generated OpenAPI, HTTPS/cookie/CSRF integration, upload/review flows, actual viewports/accessibility, SQLite/native quality, and provider compatibility remain unverified.
+The owner excluded builds and tests for WP-05. Compilation, OpenAPI generation, SQLite behavior and provider compatibility remain unverified. Browser and native image verification from earlier packages remain deferred.
 
-Client lint and formatting checks ran for the changed frontend; source/config and secret checks are recorded in implementation status. These are not builds or runtime acceptance. No dependencies changed or test scripts were added. CI defines future build/format/secret-scan checks, contains no test steps, and was not triggered during this session.
+WP-05 checks cover source, configuration and secrets. WP-04 frontend lint and formatting results remain recorded in implementation status. CI remains untriggered for this work.
 
 Keep personal photos, databases, locations, backups, credentials, key rings, generated images, and logs out of Git. Ignore rules cover local data/caches/IDE artifacts; review staged files before publishing. This public source repo does not authorize public application hosting. [Implementation status](docs/IMPLEMENTATION_STATUS.md) records actual checks, remaining owner actions, and the next package gate.
 
@@ -146,4 +150,6 @@ Uploads accept one still JPEG/PNG/WebP with an optional name and UUID Idempotenc
 
 WP-03 adds disabled/fake/opt-in real recognition, strict schema/uncertainty validation, separate versioned suggestions, manual approval/correction/discard, and metadata-only provider usage with durable hourly limits. Real recognition uses only a sanitized 1024-pixel PNG. Approval rejects stale proposals and explicit owner corrections win. The [recognition handoff](docs/recognition-and-review.md) records consent, privacy, bounds, retry semantics, and deferred live verification.
 
-WP-04 adds the browser workflows and responsive sidebar/bottom navigation. The sequential upload queue holds at most twenty entries/150 MiB in memory, freezes keys/photo/name on first attempt, and reuses them for explicit retries. Detail polling preserves dirty forms; stale saves retain edits until an explicit reload. Photos fall back to Original/text. The frontend stores no credentials, photos, or queue in browser storage. Closing/reloading/signing out loses unsaved queue state; inspect the wardrobe before selecting interrupted photos again. WP-05 has not started.
+WP-04 adds the browser workflows and responsive sidebar/bottom navigation. The sequential upload queue holds at most twenty entries/150 MiB in memory, freezes keys/photo/name on first attempt, and reuses them for explicit retries. Detail polling preserves dirty forms and stale saves retain edits until an explicit reload. Photos fall back to Original/text. Closing, reloading or signing out loses unsaved queue state. Inspect the wardrobe before selecting interrupted photos again.
+
+WP-05 generates complete outfit proposals from eligible wardrobe garments, preserves locks and returns a labelled rule-based option when cloud styling is off or unavailable. Explicit saves recheck current eligibility. Wear events keep the original garment IDs when a saved outfit changes or is removed. Cloud styling is optional, sends text and a bounded candidate list, and shares the hourly invocation limit with recognition. It requires separate host consent and private configuration. The owner-run setup and remaining schema/provider verification are documented. [Stylist and outfit handoff](docs/stylist-and-outfits.md)

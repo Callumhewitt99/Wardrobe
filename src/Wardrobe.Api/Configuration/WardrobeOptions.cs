@@ -1,6 +1,8 @@
 using Wardrobe.Application.Providers;
 using Wardrobe.Application.Recognition;
 using Wardrobe.Application.Security;
+using Wardrobe.Application.Styling;
+using Wardrobe.Infrastructure.Styling;
 
 namespace Wardrobe.Api.Configuration;
 
@@ -16,9 +18,12 @@ public sealed record WardrobeOptions
     public required int MaxProviderCallsPerHour { get; init; }
     public required OwnerAuthenticationOptions Authentication { get; init; }
     public required VisionOptions Vision { get; init; }
+    public required StylistLimits StylistLimits { get; init; }
+    public required StylistProviderOptions Stylist { get; init; }
 
     public static WardrobeOptions Read(IConfiguration config, IWebHostEnvironment environment)
     {
+        var hourlyProviderLimit = ReadInteger("WARDROBE_MAX_PROVIDER_CALLS_PER_HOUR", 20, 1, 1000);
         var options = new WardrobeOptions
         {
             DataRoot = Path.GetFullPath(Value("WARDROBE_DATA_ROOT", "./data"), environment.ContentRootPath),
@@ -30,18 +35,28 @@ public sealed record WardrobeOptions
             MaxUploadMiB = ReadInteger("WARDROBE_MAX_UPLOAD_MIB", 15, 1, 15),
             MaxImageMegapixels = ReadInteger("WARDROBE_MAX_IMAGE_MEGAPIXELS", 25, 1, 25),
             JobMaxAttempts = ReadInteger("WARDROBE_JOB_MAX_ATTEMPTS", 3, 1, 3),
-            MaxProviderCallsPerHour = ReadInteger("WARDROBE_MAX_PROVIDER_CALLS_PER_HOUR", 20, 1, 1000),
+            MaxProviderCallsPerHour = hourlyProviderLimit,
             Authentication = new OwnerAuthenticationOptions(
                 ReadInteger("WARDROBE_SESSION_IDLE_MINUTES", 30, 5, 1440),
                 ReadInteger("WARDROBE_LOGIN_ATTEMPTS", 5, 1, 20),
                 ReadInteger("WARDROBE_LOGIN_WINDOW_SECONDS", 60, 10, 3600)),
+            StylistLimits = new StylistLimits(ReadInteger("WARDROBE_STYLIST_CANDIDATES_PER_SLOT", 8, 1, 12),
+                ReadInteger("WARDROBE_STYLIST_CANDIDATE_LIMIT", 60, 18, 60)),
+            Stylist = new StylistProviderOptions
+            {
+                ApiKey = config["WARDROBE_AI_API_KEY"],
+                Model = config["WARDROBE_STYLIST_MODEL"]?.Trim(),
+                AllowCloudStyling = ReadBoolean("WARDROBE_ALLOW_CLOUD_STYLING", false),
+                MaxCallsPerHour = hourlyProviderLimit,
+                FakeScenario = Value("WARDROBE_FAKE_STYLIST_SCENARIO", "valid").Trim().ToLowerInvariant()
+            },
             Vision = new VisionOptions
             {
                 Mode = ReadMode("WARDROBE_AI_MODE", AiMode.Disabled),
                 ApiKey = config["WARDROBE_AI_API_KEY"],
                 ModelId = config["WARDROBE_VISION_MODEL"]?.Trim(),
                 AllowCloudPhotos = ReadBoolean("WARDROBE_ALLOW_CLOUD_PHOTOS", false),
-                MaxCallsPerHour = ReadInteger("WARDROBE_MAX_PROVIDER_CALLS_PER_HOUR", 20, 1, 1000),
+                MaxCallsPerHour = hourlyProviderLimit,
                 FakeScenario = Value("WARDROBE_FAKE_VISION_SCENARIO", "valid").Trim().ToLowerInvariant()
             }
         };

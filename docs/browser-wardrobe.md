@@ -1,6 +1,6 @@
 # WP-04 browser wardrobe
 
-Status: implemented in source on wp-04-wardrobe-frontend. WP-03 was accepted and committed as 265c6fe. No builds, tests, application startup, certificate export/trust, database commands, browser sessions, photos, or real provider calls were run during WP-04. Lint/format/source checks are not runtime acceptance.
+WP-04 was accepted and committed as 810d935. Browser, certificate and runtime verification remain deferred. Lint, format and source check results appear in implementation status.
 
 ## Routes and presentation
 
@@ -67,4 +67,4 @@ See README for owner-run certificate setup and npm start. The HTTPS profile bind
 
 Official [Angular HTTP setup](https://angular.dev/guide/http/setup), [interceptors](https://angular.dev/guide/http/interceptors), [dev-server options](https://angular.dev/cli/serve), [proxy matching](https://angular.dev/tools/cli/serve#proxying-to-a-backend-server), [.NET development certificates](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-dev-certs), and [Node certificate trust](https://nodejs.org/docs/latest-v24.x/api/cli.html#node_extra_ca_certsfile) informed the source configuration. Installed Angular declarations confirm withXhr and reportUploadProgress. No server, browser, certificate, or fixture was launched to verify them.
 
-Owner build/strict-template checking, actual certificate/proxy/cookie/CSRF behavior, upload/retry/restart flows, keyboard/screen reader behavior, 375/768/1440 CSS-pixel views, iPhone capture, memory/performance, and private fallback remain unverified. Existing schema/native/background-removal gates from prior packages remain. WP-05 has not started.
+Owner build/strict-template checking, actual certificate/proxy/cookie/CSRF behavior, upload/retry/restart flows, keyboard/screen reader behavior, 375/768/1440 CSS-pixel views, iPhone capture, memory/performance, and private fallback remain unverified. WP-05 supplies the stylist API. WP-06 will connect it to the browser. [Stylist API handoff](stylist-and-outfits.md)
