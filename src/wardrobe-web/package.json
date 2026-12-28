@@ -9,11 +9,12 @@
     "npm": "11.21.3"
   },
   "scripts": {
-    "start": "ng serve --host 127.0.0.1 --port 4200",
+    "start": "ng serve --configuration https",
     "build": "ng build",
     "lint": "ng lint",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "start:preview": "ng serve --host 127.0.0.1 --port 4200 --configuration development"
   },
   "dependencies": {
     "@angular/common": "22.3.4",

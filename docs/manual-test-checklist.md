@@ -1,6 +1,6 @@
 # Manual acceptance checks
 
-WP-00 was accepted by the owner. The unexecuted entries below remain verification references, not acceptance claims. This implementation session runs no builds or tests and does not start either application or owner command.
+WP-00 through WP-03 were accepted by the owner. WP-04 is implemented in source and awaits owner review. The unexecuted entries below remain verification references, not acceptance claims. This implementation session runs no builds or tests and does not start either application or owner command.
 
 ## WP-00 owner verification
 
@@ -63,4 +63,19 @@ No checks above were run by this session. See uploads-and-jobs.md and implementa
 - [ ] Crash/restart/fencing leaves one proposal per generation and no stale worker overwrite; temporary recognition images are removed/reference checked.
 - [ ] Only after separate explicit consent: verify a selected current model supports image input/strict output, run a bounded synthetic or approved-photo smoke check, record latency/usage/limitations, and inspect privacy settings. No real capability is inferred from fake output.
 
-These entries are documentation references only. This session adds/runs no tests, fixtures, integration harness, migrations, live calls, or builds. WP-04 remains gated on owner acceptance or explicit direction.
+These entries are documentation references only. This session adds/runs no tests, fixtures, integration harness, migrations, live calls, or builds. WP-03 has been accepted; WP-04 frontend source is now present and remains unverified at runtime.
+
+## WP-04 owner review reference — not executed
+
+- [ ] Owner builds the current API/client and checks strict templates/current OpenAPI. Existing backend schema integration is resolved without discarding data.
+- [ ] Owner-managed private certificate/key and Node/browser trust allow localhost HTTPS sign-in through the verifying proxy; HTTP cannot submit a password and no TLS bypass is used.
+- [ ] Session restoration, safe login failure, CSRF identity refresh, logout/replay invalidation and expiry work; an old request does not invalidate a newer login. No secrets/files are stored in browser persistence or logs.
+- [ ] Today/catalog use actual inventory; search/filter URL state, pagination, empty/error/retry states and archived inclusion work without stale response replacement.
+- [ ] Multiple JPEG/PNG/WebP photos create separate garments, progress reflects actual upload events, limits/camera/HEIC guidance are clear, and the queue survives SPA navigation.
+- [ ] Retry after an ambiguous upload reuses its frozen key/photo/name and reconciles one server item; stop/tab loss/session expiry behavior and memory limits are understood. Check inventory before reselecting lost queue entries.
+- [ ] Original/Thumbnail/Processed controls, authorized media failures, Original/text fallback and explicit retry work; unavailable background removal never looks completed.
+- [ ] Visible detail polls lightweight jobs, pauses hidden, stops after terminal/error/navigation, resumes on explicit refresh, and never replaces a dirty editor. In-flight reads/mutations do not repaint a different route/item.
+- [ ] Manual save, nullable clearing, currency-scale price parsing, availability/seasons, suggestion corrections/uncertainty/fake labels, stale 409 retention, discard, archive and restore behave as documented.
+- [ ] Keyboard/screen-reader/focus/status/error behavior, reduced motion, touch controls, safe areas, and 375/768/1440 CSS-pixel widths are reviewed on actual browsers. iPhone capture/format behavior and memory/performance are measured separately.
+
+No check above was executed here. Client lint/format is source verification only. No screenshots/device/runtime or build/test success is inferred. WP-05 stays gated on owner acceptance or explicit direction.

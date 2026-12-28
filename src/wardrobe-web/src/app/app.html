@@ -1,22 +1,53 @@
 <a class="skip-link" href="#main">Skip to content</a>
-<div class="app-layout">
+<div class="app-layout" [class.signed-out]="!session.owner()">
   <header class="site-header">
-    <a routerLink="/" class="wordmark" aria-label="Threadkeep home">
-      <span class="brand-mark" aria-hidden="true">tk</span>
-      <span>threadkeep<span class="wordmark-dot">.</span></span>
-    </a>
-    <nav aria-label="Main navigation">
-      <a
-        routerLink="/"
-        routerLinkActive="active"
-        [routerLinkActiveOptions]="{ exact: true }"
-        ariaCurrentWhenActive="page"
-        >Welcome</a
-      >
-      <a routerLink="/login" routerLinkActive="active" ariaCurrentWhenActive="page">Sign in</a>
-    </nav>
-    <p class="header-note">A little space for what you wear.</p>
+    <a routerLink="/" class="wordmark" aria-label="Threadkeep home"
+      ><span class="brand-mark" aria-hidden="true">tk</span
+      ><span>threadkeep<span class="wordmark-dot">.</span></span></a
+    >
+    @if (session.owner(); as owner) {
+      <nav class="main-nav" aria-label="Main navigation">
+        <a
+          class="today-nav"
+          routerLink="/"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+          ariaCurrentWhenActive="page"
+          ><span aria-hidden="true">◷</span>Today</a
+        >
+        <a routerLink="/wardrobe" routerLinkActive="active" ariaCurrentWhenActive="page"
+          ><span aria-hidden="true">▦</span>Wardrobe</a
+        >
+        <span class="nav-unavailable" aria-disabled="true"
+          ><span aria-hidden="true">✳</span>Stylist<small>Later</small></span
+        >
+        <span class="nav-unavailable" aria-disabled="true"
+          ><span aria-hidden="true">↗</span>Trips<small>Later</small></span
+        >
+        <a routerLink="/more" routerLinkActive="active" ariaCurrentWhenActive="page"
+          ><span aria-hidden="true">⋯</span>More</a
+        >
+      </nav>
+      <div class="owner-panel">
+        <span class="owner-name">{{ owner.displayName }}</span><button
+          type="button"
+          class="quiet small"
+          (click)="logout()"
+          [disabled]="signingOut()"
+        >
+          {{ signingOut() ? 'Signing out…' : 'Sign out' }}
+        </button>
+      </div>
+      <p class="header-note">A little space<br />for what you wear.</p>
+    } @else {
+      <p class="header-note">A little space for what you wear.</p>
+    }
   </header>
-  <main id="main" tabindex="-1"><router-outlet /></main>
-  <footer class="site-footer">Threadkeep / Local development preview</footer>
+  <main id="main" tabindex="-1">
+    @if (error()) {
+      <p class="notice error" role="alert">{{ error() }}</p>
+    }
+    <router-outlet />
+  </main>
+  <footer class="site-footer">Threadkeep / Your private collection</footer>
 </div>

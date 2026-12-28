@@ -1,0 +1,147 @@
+<header class="page-heading">
+  <div>
+    <p class="eyebrow">The collection</p>
+    <h1>Your wardrobe.</h1>
+    <p class="introduction">Keep the pieces you know. Rediscover the ones you forgot.</p>
+  </div>
+  <a class="button" routerLink="/wardrobe/add">Add clothing <span aria-hidden="true">＋</span></a>
+</header>
+<form #filterForm class="filter-panel" (submit)="filter($event)" aria-label="Filter wardrobe">
+  <div class="search-field field">
+    <label for="search">Find a piece</label
+    ><input
+      id="search"
+      name="search"
+      type="search"
+      maxlength="200"
+      placeholder="Name, brand, or subcategory"
+      [value]="query().search ?? ''"
+    />
+  </div>
+  <div class="field">
+    <label for="filter-category">Category</label
+    ><select id="filter-category" name="category">
+      <option value="" [selected]="!query().category">All categories</option>
+      @for (value of categories; track value) {
+        <option [value]="value" [selected]="query().category === value">{{ label(value) }}</option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="filter-colour">Colour</label
+    ><select id="filter-colour" name="colour">
+      <option value="" [selected]="!query().colour">All colours</option>
+      @for (value of colours; track value) {
+        <option [value]="value" [selected]="query().colour === value">{{ value }}</option>
+      }
+    </select>
+  </div>
+  <details class="more-filters">
+    <summary>More filters</summary>
+    <div class="filter-grid">
+      <div class="field">
+        <label for="filter-season">Season</label
+        ><select id="filter-season" name="season">
+          <option value="" [selected]="!query().season">All seasons</option>
+          @for (value of seasons; track value) {
+            <option [value]="value" [selected]="query().season === value">
+              {{ label(value) }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="filter-formality">Formality</label
+        ><select id="filter-formality" name="formality">
+          <option value="" [selected]="!query().formality">All formalities</option>
+          @for (value of formalities; track value) {
+            <option [value]="value" [selected]="query().formality === value">
+              {{ label(value) }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="filter-availability">Availability</label
+        ><select id="filter-availability" name="availability">
+          <option value="" [selected]="!query().availability">Any availability</option>
+          @for (value of availabilities; track value) {
+            <option [value]="value" [selected]="query().availability === value">{{ value }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="filter-review">Review</label
+        ><select id="filter-review" name="reviewState">
+          <option value="" [selected]="!query().reviewState">All review states</option>
+          @for (value of reviewStates; track value) {
+            <option [value]="value" [selected]="query().reviewState === value">
+              {{ label(value) }}
+            </option>
+          }
+        </select>
+      </div>
+      <label class="check-label"
+        ><input name="includeArchived" type="checkbox" [checked]="query().includeArchived" />Include
+        archived pieces</label
+      >
+    </div>
+  </details>
+  <div class="actions">
+    <button type="submit">Apply filters</button
+    ><button class="quiet" type="button" (click)="reset()">Clear filters</button>
+  </div>
+</form>
+<div role="status" aria-live="polite" class="result-summary">
+  @if (loading()) {
+    Loading your wardrobe…
+  } @else if (result(); as result) {
+    {{ result.totalCount }} {{ result.totalCount === 1 ? 'piece' : 'pieces' }} found · Page
+    {{ result.page }}
+  }
+</div>
+@if (error(); as error) {
+  <section class="notice error" role="alert">
+    <h2>Couldn’t load the collection</h2>
+    <p>{{ error.message }}</p>
+    <button type="button" class="quiet" (click)="reload()">Try again</button>
+  </section>
+}
+@if (result(); as result) {
+  @if (result.items.length) {
+    <div class="wardrobe-grid">
+      @for (item of result.items; track item.id) {
+        <app-garment-card [item]="item" />
+      }
+    </div>
+  } @else {
+    <section class="empty-state">
+      <p class="eyebrow">Room to grow</p>
+      <h2>No pieces here yet.</h2>
+      <p>Add your first garment, change the filters, or go back a page.</p>
+      <div class="actions">
+        <a class="button" routerLink="/wardrobe/add">Add a garment</a
+        ><button type="button" class="quiet" (click)="reset()">Show all pieces</button>
+      </div>
+    </section>
+  }
+  <nav class="pagination" aria-label="Wardrobe pages">
+    <button
+      type="button"
+      class="quiet"
+      [disabled]="result.page <= 1"
+      (click)="page(result.page - 1)"
+    >
+      ← Previous
+    </button>
+    <span>Page {{ result.page }}</span>
+    <button
+      type="button"
+      class="quiet"
+      [disabled]="result.page * result.pageSize >= result.totalCount || result.page >= 1000000"
+      (click)="page(result.page + 1)"
+    >
+      Next →
+    </button>
+  </nav>
+}

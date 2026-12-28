@@ -1,0 +1,268 @@
+<a class="back-link" routerLink="/wardrobe">← Back to wardrobe</a>
+@if (!item()) {
+  <h1 class="sr-only">Clothing detail</h1>
+}
+@if (loading()) {
+  <p role="status" class="loading-state">Opening this piece…</p>
+}
+@if (error(); as error) {
+  <section class="notice error" role="alert">
+    <h2>
+      {{ error.status === 409 ? 'The saved item changed' : 'Couldn’t complete that request' }}
+    </h2>
+    <p>{{ error.message }}</p>
+    <div class="actions">
+      <button type="button" class="quiet" (click)="refresh()" [disabled]="busy()">
+        Refresh saved status
+      </button>
+      @if (item()) {
+        <button type="button" class="quiet" (click)="reloadForm()" [disabled]="busy()">
+          Reload saved form & discard edits
+        </button>
+      }
+    </div>
+  </section>
+}
+@if (item(); as item) {
+  <header class="page-heading detail-heading">
+    <div>
+      <p class="eyebrow">{{ label(item.category) }} / {{ label(item.primaryColour) }}</p>
+      <h1>{{ item.name }}</h1>
+      <div class="chips">
+        <span class="status-chip">{{ label(item.reviewState) }}</span><span class="status-chip">{{
+          item.availability
+        }}</span>
+        @if (item.archivedUtc) {
+          <span class="status-chip">Archived</span>
+        }
+      </div>
+    </div>
+    <button type="button" class="quiet" (click)="archive()" [disabled]="busy() || dirty()">
+      {{ item.archivedUtc ? 'Restore garment' : 'Archive garment' }}
+    </button>
+  </header>
+  <p class="operation-message" role="status" aria-live="polite">{{ message() }}</p>
+  @if (item.archivedUtc) {
+    <p class="notice">
+      This piece is archived and hidden from the default collection. Restoring keeps its details and
+      history.
+    </p>
+  }
+  <div class="item-layout">
+    <section class="item-visual" aria-label="Garment photos">
+      <app-garment-image
+        [source]="displayImage()"
+        [original]="original()"
+        [name]="item.name"
+        [priority]="true"
+        [revision]="imageKind() === 'Original' ? 0 : imageRevision()"
+      />
+      <div class="image-tabs" role="group" aria-label="Photo view">
+        <button
+          type="button"
+          class="quiet small"
+          [attr.aria-pressed]="imageKind() === 'Original'"
+          (click)="image('Original')"
+          [disabled]="!hasImage('Original')"
+        >
+          Original
+        </button>
+        <button
+          type="button"
+          class="quiet small"
+          [attr.aria-pressed]="imageKind() === 'Thumbnail'"
+          (click)="image('Thumbnail')"
+          [disabled]="!hasImage('Thumbnail')"
+        >
+          Thumbnail
+        </button>
+        <button
+          type="button"
+          class="quiet small"
+          [attr.aria-pressed]="imageKind() === 'Processed'"
+          (click)="image('Processed')"
+          [disabled]="!hasImage('Processed')"
+        >
+          Processed
+        </button>
+      </div>
+      <p class="field-help">
+        The original is sanitized. If a derivative fails, it remains the fallback. Background
+        removal is currently unavailable.
+      </p>
+      <section class="processing-panel" aria-labelledby="processing-heading">
+        <div class="section-heading">
+          <h2 id="processing-heading">Processing</h2>
+          <button type="button" class="quiet small" (click)="refresh()" [disabled]="busy()">
+            Refresh
+          </button>
+        </div>
+        <p class="field-help">
+          {{
+            hasProcessing()
+              ? polling()
+                ? 'Checking every two seconds while this tab is visible. Edits are preserved.'
+                : 'Updates are paused. Refresh status to resume; your edits are preserved.'
+              : 'Processing is settled. You can review the details manually.'
+          }}
+        </p>
+        @if (vision(); as vision) {
+          @if (vision.mode === 'fake') {
+            <p class="notice small">
+              Fake recognition mode: no photo analysis or external request.
+            </p>
+          } @else if (vision.isAvailable && vision.sendsPhotos) {
+            <p class="notice small">
+              Recognition sends a sanitized copy to {{ vision.provider }} under the owner’s
+              configured cloud consent. Provider charges and data policies apply.
+            </p>
+          } @else if (vision.safeMessage) {
+            <p class="field-help">{{ vision.safeMessage }}</p>
+          }
+        } @else {
+          <p class="field-help">
+            Recognition status is not available yet. Refresh to check again. Manual editing remains
+            available.
+          </p>
+        }
+        <ul class="job-list">
+          @for (job of item.jobs; track job.id) {
+            <li>
+              <div class="job-heading">
+                <strong>{{ label(job.operation) }}</strong><span class="status-chip">{{
+                  label(job.status)
+                }}</span>
+              </div>
+              <p class="field-help">
+                Attempts {{ job.attemptCount }} / {{ job.maxAttempts }}
+                @if (job.status === 'Pending') {
+                  · Next attempt {{ job.nextAttemptUtc | date: 'shortTime' }}
+                }
+              </p>
+              @if (job.safeErrorMessage) {
+                <p class="field-help">{{ job.safeErrorMessage }}</p>
+              }
+              @if (canRetry(job)) {
+                <button type="button" class="quiet small" (click)="retry(job)">
+                  {{
+                    job.operation === 'Tagging' && job.status === 'Succeeded'
+                      ? 'Recognize again'
+                      : 'Retry ' + label(job.operation).toLowerCase()
+                  }}
+                </button>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    </section>
+    <div class="item-workspace">
+      <section class="suggestions-panel" aria-labelledby="suggestions-heading">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Suggestions, never decisions</p>
+            <h2 id="suggestions-heading">Review before you keep.</h2>
+          </div>
+        </div>
+        <p class="muted">
+          Your saved values stay authoritative. Nothing here is applied until you approve it.
+        </p>
+        @if (!item.suggestions.length) {
+          <p class="empty-inline">
+            No suggestions yet. You can enter every detail below, even if recognition is off or has
+            failed.
+          </p>
+        }
+        @for (suggestion of item.suggestions; track suggestion.id) {
+          <details
+            class="suggestion"
+            [open]="suggestion.reviewStatus === 'Pending' && !suggestion.isStale"
+          >
+            <summary>
+              <span>{{
+                suggestion.isFake ? 'Fake suggestion' : 'Recognition suggestion'
+              }}</span><span class="status-chip"
+                >{{ suggestion.reviewStatus }}{{ suggestion.isStale ? ' · stale' : '' }}</span
+              >
+            </summary>
+            <p class="field-help">
+              {{ suggestion.providerName ?? suggestion.source }}
+              @if (suggestion.modelId) {
+                · {{ suggestion.modelId }}
+              }
+              · {{ suggestion.createdUtc | date: 'medium' }}
+            </p>
+            @if (suggestion.isFake) {
+              <p class="notice">
+                Development data. No image analysis took place. Enter the real values yourself.
+              </p>
+            }
+            @if (suggestion.isStale) {
+              <p class="notice">
+                Newer saved values exist. This suggestion cannot be approved; copy any values you
+                want into a manual edit.
+              </p>
+            }
+            <dl class="suggestion-values">
+              @for (field of suggestionFields; track field) {
+                <div>
+                  <dt>
+                    {{ label(field) }}
+                    @if (suggestion.fields.uncertainFields.includes(field)) {
+                      <span class="uncertain">Uncertain</span>
+                    }
+                  </dt>
+                  <dd>{{ fieldValue(suggestion.fields, field) }}</dd>
+                </div>
+              }
+            </dl>
+            @if (suggestion.reviewStatus === 'Pending') {
+              <div class="actions">
+                <button
+                  type="button"
+                  class="quiet small"
+                  [disabled]="busy() || suggestion.isStale"
+                  (click)="select(suggestion)"
+                >
+                  {{
+                    selectedId() === suggestion.id
+                      ? 'Selected for review'
+                      : 'Review & correct this suggestion'
+                  }}</button><button
+                  type="button"
+                  class="quiet small"
+                  [disabled]="busy()"
+                  (click)="discard(suggestion)"
+                >
+                  Discard suggestion
+                </button>
+              </div>
+            }
+          </details>
+        }
+      </section>
+      <section id="metadata-heading" aria-label="Edit and approve clothing">
+        @if (newSavedVersion()) {
+          <p class="notice">
+            A newer saved version arrived. Your unsaved form has been preserved. Reload saved values
+            before saving again.
+          </p>
+        }
+        @if (dirty()) {
+          <p class="draft-note" role="status">You have unsaved edits.</p>
+        }
+        @for (draft of editor(); track draft.key) {
+          <app-metadata-editor
+            [initial]="draft.item"
+            [suggestion]="selectedSuggestion()"
+            [defaultCurrency]="session.owner()?.currencyCode ?? 'GBP'"
+            [busy]="busy()"
+            (edited)="dirty.set(true)"
+            (submitted)="save($event)"
+            (manual)="selectedId.set(null)"
+          />
+        }
+      </section>
+    </div>
+  </div>
+}

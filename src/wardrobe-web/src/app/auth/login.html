@@ -1,0 +1,67 @@
+<section class="login-layout" aria-labelledby="login-heading">
+  <div>
+    <p class="eyebrow">Your private collection</p>
+    <h1 id="login-heading">A place of<br />your own.</h1>
+    <p class="introduction">
+      A little space for what you wear. Sign in to keep your collection close.
+    </p>
+    <p class="field-help">
+      One local owner. Your wardrobe is private; there is no public registration.
+    </p>
+  </div>
+  <div class="login-panel">
+    <p class="eyebrow">Welcome back</p>
+    <h2>Open your wardrobe</h2>
+    @if (!session.secure) {
+      <div class="notice error" role="alert">
+        <strong>Use trusted HTTPS to sign in.</strong>
+        <p>
+          This HTTP preview cannot send a password. Open the trusted HTTPS address configured on
+          your host; the setup steps are in the repository README.
+        </p>
+      </div>
+    }
+    @if (state.expired()) {
+      <p class="notice" role="status">
+        Your session ended. Sign in again to continue. Unsaved uploads and edits were cleared from
+        this browser session.
+      </p>
+    }
+    @if (checking()) {
+      <p role="status">Checking your session…</p>
+    }
+    @if (error()) {
+      <p class="notice error" id="login-error" role="alert">{{ error() }}</p>
+    }
+    <form (submit)="submit($event)" [attr.aria-busy]="pending()">
+      <fieldset [disabled]="!session.secure || checking() || pending()">
+        <legend class="sr-only">Owner sign in</legend>
+        <div class="field">
+          <label for="password">Owner password</label
+          ><input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+            maxlength="128"
+            [attr.aria-describedby]="error() ? 'login-error' : null"
+          />
+        </div>
+        <button type="submit">{{ pending() ? 'Signing in…' : 'Sign in →' }}</button>
+      </fieldset>
+    </form>
+    <button
+      type="button"
+      class="quiet small"
+      (click)="checkSession()"
+      [disabled]="!session.secure || checking() || pending()"
+    >
+      Check connection & session
+    </button>
+    <p class="field-help">
+      Need to create or reset the owner? Use the private console command on the host. Passwords
+      cannot be reset through this page.
+    </p>
+  </div>
+</section>

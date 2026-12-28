@@ -1,6 +1,6 @@
 # Local hosting and private owner setup
 
-WP-00 through WP-02 were accepted by the owner. WP-03 adds recognition/review source; no runtime, provider compatibility, native image quality, OS-permission, database, certificate, or production acceptance is claimed. The owner requested no builds or tests during implementation.
+WP-00 through WP-03 were accepted by the owner. WP-04 adds the browser wardrobe source; no runtime, provider compatibility, native image quality, OS-permission, database, certificate, or production acceptance is claimed. The owner requested no builds or tests during implementation.
 
 See README for owner-run build, setup/reset, and HTTPS startup commands. Run owner commands and the API under the same operating-system account and DATA_ROOT. Owner commands require an interactive console, collect masked password input, and do not accept redirected input or password arguments. No registration or reset operation is reachable over HTTP.
 
@@ -10,7 +10,9 @@ At actual startup/setup, the code applies owner-only Windows ACLs or Unix 0700 d
 
 The database is created only by owner setup. Setup uses fresh-schema EnsureCreatedAsync and refuses an existing owner. It neither upgrades an existing schema nor deletes data. There are no migration, drop, automatic reset, or backup commands. Password reset updates the password/security stamp and revokes sessions transactionally.
 
-Use a trusted development HTTPS certificate for local authentication. The https launch profile binds https://localhost:7080 plus the HTTP health endpoint on 5080. The local/fake profiles retain the anonymous HTTP preview; they cannot authenticate securely. Never disable certificate validation or send a password over HTTP. The current Angular UI remains a shell; its HTTP dev proxy is for health checks, not an authentication flow.
+Use a trusted development HTTPS certificate for local authentication. The https launch profile binds https://localhost:7080 plus the HTTP health endpoint on 5080. The optional https-fake profile uses these addresses with deterministic adapters. The local/fake profiles retain anonymous HTTP endpoints and cannot authenticate securely. Never disable certificate validation or send a password over HTTP.
+
+The WP-04 client has an owner-run localhost:4200 HTTPS profile and verifying HTTPS proxy to the API. Follow README for a private local certificate/key and NODE_EXTRA_CA_CERTS, which Node reads at startup. The .local-certs directory, PEMs, and keys are ignored and must stay private; exported development keys are plaintext and require owner-only access. No certificates/trust, server, or browser were created/started by this session. npm start now selects HTTPS; start:preview is only the password-disabled HTTP notice. There is no CORS, token-storage, or insecure proxy workaround. See [browser wardrobe](browser-wardrobe.md).
 
 LAN/public binding remains disabled even though an auth backend now exists. Phone/LAN access needs later trusted HTTPS/reverse-proxy configuration, narrow firewall rules, owner opt-in, and actual-device review. No tunnel, router port, firewall change, deployment, or external integration is configured by this work.
 

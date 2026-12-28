@@ -1,0 +1,178 @@
+<a class="back-link" routerLink="/wardrobe">← Back to wardrobe</a>
+<header class="page-heading">
+  <div>
+    <p class="eyebrow">One piece at a time</p>
+    <h1>Make room<br />for your clothes.</h1>
+    <p class="introduction">
+      Photograph one garment per image. Choose several photos to add several separate pieces.
+    </p>
+  </div>
+</header>
+<section class="upload-picker" aria-labelledby="choose-heading">
+  <div>
+    <h2 id="choose-heading">Start with a clear photo</h2>
+    <p>
+      JPEG, PNG, or WebP · up to 15 MiB each. For HEIC/HEIF, convert to JPEG or use a compatible
+      camera format. The server checks decoded size and format.
+    </p>
+  </div>
+  <div class="picker-actions">
+    <label class="file-button"
+      >Choose photos<input
+        type="file"
+        accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+        multiple
+        (change)="choose($event)"
+    /></label>
+    <label class="file-button quiet"
+      >Take a photo<input
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        capture="environment"
+        (change)="choose($event)"
+    /></label>
+  </div>
+  <p class="field-help">
+    Camera support depends on your device. Each photo becomes its own garment; extra reference
+    photos and closet segmentation are not available.
+  </p>
+</section>
+@if (vision(); as status) {
+  <section class="notice" aria-label="Recognition mode">
+    @if (status.mode === 'fake') {
+      <strong>Development mode: fake suggestions.</strong>
+      <p>
+        No photo analysis or external request takes place. Review and enter the real details
+        yourself.
+      </p>
+    } @else if (status.isAvailable && status.sendsPhotos) {
+      <strong>Cloud recognition is enabled by the owner.</strong>
+      <p>
+        A sanitized, downscaled copy goes to {{ status.provider }} for suggested tags and may incur
+        charges. Provider retention policies apply.
+        <a
+          href="https://developers.openai.com/api/docs/guides/your-data"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Read the provider’s data policy</a
+        >. Host configuration controls consent; this page cannot change it.
+      </p>
+    } @else {
+      <strong>Manual review is available.</strong>
+      <p>
+        {{ status.safeMessage ?? 'Photos stay local with recognition disabled.' }} Originals remain
+        viewable when processing is unavailable.
+      </p>
+    }
+    <p class="field-help">
+      Stored originals are sanitized images, not byte-for-byte copies. Uploading does not promise
+      background removal.
+    </p>
+  </section>
+} @else if (statusError()) {
+  <div class="notice error" role="alert">
+    <p>Recognition status could not be checked. {{ statusError() }}</p>
+    <button type="button" class="quiet" (click)="loadStatus()">Check status again</button>
+  </div>
+} @else {
+  <p role="status">Checking recognition status…</p>
+}
+@if (queue.selectionMessage()) {
+  <p class="notice error" role="alert">{{ queue.selectionMessage() }}</p>
+}
+<section class="upload-list" aria-labelledby="queue-heading">
+  <div class="section-heading">
+    <h2 id="queue-heading">
+      Your upload queue <span class="muted">/ {{ queue.entries().length }}</span>
+    </h2>
+    <button type="button" class="quiet small" (click)="queue.clearFinished()">
+      Remove finished entries
+    </button>
+  </div>
+  <p class="field-help">
+    One upload runs at a time. Retries keep the same key, photo, and name. This queue stays in
+    memory while you navigate; closing the tab loses it. Check the wardrobe after an interrupted
+    session before selecting photos again.
+  </p>
+  @if (!queue.entries().length) {
+    <p class="empty-inline">Your next favourite piece starts here. Choose a photo above.</p>
+  }
+  <ol>
+    @for (entry of queue.entries(); track entry.id) {
+      <li class="upload-entry">
+        <div class="upload-index" aria-hidden="true">{{ $index + 1 }}</div>
+        <div class="upload-copy">
+          <h3>{{ entry.filename }}</h3>
+          <label [for]="'upload-name-' + entry.id"
+            >Garment name <span class="muted">(optional)</span></label
+          >
+          <input
+            [id]="'upload-name-' + entry.id"
+            maxlength="160"
+            [value]="entry.name"
+            [disabled]="entry.locked"
+            (input)="rename(entry.id, $event)"
+            placeholder="e.g. Everyday navy shirt"
+          />
+          <p class="upload-status" role="status">
+            {{
+              entry.state === 'uploading'
+                ? entry.progress === 100
+                  ? 'Photo sent; waiting for the server…'
+                  : 'Uploading…'
+                : entry.state === 'uploaded'
+                  ? 'Uploaded'
+                  : entry.state === 'error'
+                    ? 'Needs attention'
+                    : 'Queued'
+            }}
+          </p>
+          @if (entry.state === 'uploading') {
+            <progress
+              max="100"
+              [attr.value]="entry.progress"
+              [attr.aria-label]="'Upload progress for ' + entry.filename"
+            ></progress>
+          }
+          @if (entry.message) {
+            <p
+              [class.error-text]="entry.state === 'error'"
+              [attr.role]="entry.state === 'error' ? 'alert' : null"
+            >
+              {{ entry.message }}
+            </p>
+          }
+          <div class="actions">
+            @if (entry.itemId) {
+              <a class="text-link" [routerLink]="['/wardrobe', entry.itemId]">Review garment →</a>
+            }
+            @if (entry.state === 'error') {
+              <button
+                type="button"
+                class="quiet small"
+                (click)="queue.retry(entry.id)"
+                [disabled]="!vision()"
+              >
+                Retry same upload
+              </button>
+            }
+            @if (entry.state === 'uploading') {
+              <button type="button" class="quiet small" (click)="queue.cancel(entry.id)">
+                Stop upload
+              </button>
+            } @else {
+              <button type="button" class="quiet small" (click)="queue.remove(entry.id)">
+                Remove from queue
+              </button>
+            }
+          </div>
+        </div>
+      </li>
+    }
+  </ol>
+  <div class="actions">
+    <button type="button" [disabled]="!hasQueued() || !vision()" (click)="queue.start()">
+      Upload queued garments</button
+    ><a class="text-link" routerLink="/wardrobe">Browse wardrobe →</a>
+  </div>
+</section>

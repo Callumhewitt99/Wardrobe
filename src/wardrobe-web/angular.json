@@ -59,6 +59,15 @@
             },
             "development": {
               "buildTarget": "wardrobe-web:build:development"
+            },
+            "https": {
+              "sslKey": "../../.local-certs/localhost.key",
+              "ssl": true,
+              "host": "localhost",
+              "sslCert": "../../.local-certs/localhost.pem",
+              "buildTarget": "wardrobe-web:build:development",
+              "proxyConfig": "proxy.https.conf.json",
+              "port": 4200
             }
           },
           "defaultConfiguration": "development"

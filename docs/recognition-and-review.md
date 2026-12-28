@@ -1,6 +1,6 @@
 # WP-03 clothing recognition and review
 
-Status: implemented in source on wp-03-clothing-review. No builds, tests, application startup, image processing, database changes, or live provider calls were performed. Runtime acceptance remains with the owner.
+Status: WP-03 accepted by the owner and committed as 265c6fe. No builds, tests, application startup, image processing, database changes, or live provider calls were performed. Runtime acceptance remains with the owner. WP-04 now supplies [browser review source](browser-wardrobe.md) against this contract.
 
 ## Modes and consent
 
@@ -55,7 +55,7 @@ Approval applies only meaningful, certain proposal fields, followed by explicit 
 
 Discard records the decision without applying fields. If no current pending suggestion remains, NeedsReview becomes Draft; Ready stays Ready. Manual PATCH/approve remains independent of recognition availability and marks Ready. Any owner metadata save increments the version, making older pending proposals stale. The owner may manually copy selected stale fields into a current-version edit.
 
-The client is still the preview shell. WP-04 must expose review/fake/uncertainty/stale/unavailable states and manual fallback with these contracts; no frontend flow is claimed implemented.
+WP-04 now exposes review/fake/uncertainty/stale/unavailable states and manual fallback in source. It preserves dirty form baselines and sends only deliberate corrections for proposal approval. Browser/runtime behavior remains unverified; no passing frontend flow is claimed.
 
 ## Attempts, quota, and safe usage metadata
 
@@ -69,4 +69,4 @@ ProviderCalls stores only owner/job IDs, provider/model identifiers, times, dura
 
 Existing databases require a separate data-preserving schema update for suggestion job/generation/base-version/review-status columns and ProviderCalls plus keys/indexes/constraints. No migrations or automatic upgrades are provided or executed. Fresh setup includes the current model but has not run.
 
-Compilation, generated OpenAPI, fake/disabled behavior, provider parsing/usage/quotas, SQLite concurrency/recovery, real model compatibility, and browser review remain unverified. The owner excluded builds/tests; the separately consented live smoke check is also deferred. Background removal remains unavailable from WP-02 and is not completed by recognition. WP-04 has not started.
+Compilation, generated OpenAPI, fake/disabled behavior, provider parsing/usage/quotas, SQLite concurrency/recovery, real model compatibility, and browser review remain unverified. The owner excluded builds/tests; the separately consented live smoke check is also deferred. Background removal remains unavailable from WP-02 and is not completed by recognition. WP-04 browser source has its own pending owner verification; WP-05 has not started.

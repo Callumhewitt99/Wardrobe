@@ -1,43 +1,61 @@
-<section class="welcome" aria-labelledby="welcome-heading">
-  <p class="eyebrow">Your own collection. Your own space.</p>
-  <h1 id="welcome-heading">Good clothes.<br />Better kept.</h1>
-  <p class="introduction">
-    A private home for the pieces you reach for, the ones you rediscover, and the outfits still to
-    come.
-  </p>
-  <div class="preview-note">
-    <span class="note-number" aria-hidden="true">01 /</span>
-    <div>
-      <h2>The foundation comes first</h2>
-      <p>
-        This is an early development preview. Sign-in, clothing uploads, outfit suggestions, and
-        trip planning are still to come.
-      </p>
+<section class="today-hero" aria-labelledby="today-heading">
+  <div>
+    <p class="eyebrow">Good to see you, {{ session.owner()?.displayName }}</p>
+    <h1 id="today-heading">Good clothes.<br />Better kept.</h1>
+    <p class="introduction">
+      A private home for the pieces you reach for, and the ones waiting to be rediscovered.
+    </p>
+    <div class="actions">
+      <a class="button" routerLink="/wardrobe/add">Add a piece ＋</a
+      ><a class="text-link" routerLink="/wardrobe">Browse wardrobe →</a>
     </div>
   </div>
+  @if (!loading() && !error()) {
+    <div class="collection-note">
+      <span class="collection-number">{{ total() }}</span><span>pieces in your collection</span
+      ><a [routerLink]="['/wardrobe']" [queryParams]="{ reviewState: 'NeedsReview' }"
+        >{{ review() }} waiting for review →</a
+      >
+    </div>
+  }
 </section>
-<section class="connection-panel" aria-labelledby="connection-heading">
-  <div>
-    <p class="eyebrow">Local connection</p>
-    <h2 id="connection-heading">A quick check-in</h2>
-    <p>Your browser checks whether the local server is reachable.</p>
-  </div>
-  <div class="connection-action">
-    <p role="status" aria-live="polite" aria-atomic="true">
-      @switch (connection()) {
-        @case ('checking') {
-          Checking the connection…
+@if (loading()) {
+  <p class="loading-state" role="status">Checking your collection…</p>
+}
+@if (error()) {
+  <section class="notice error" role="alert">
+    <p>{{ error() }}</p>
+    <button type="button" class="quiet" (click)="load()">Try again</button>
+  </section>
+}
+@if (!loading() && !error()) {
+  <section aria-labelledby="recent-heading">
+    <div class="section-heading recent-heading">
+      <div>
+        <p class="eyebrow">A growing collection</p>
+        <h2 id="recent-heading">Recently added</h2>
+      </div>
+      <a class="text-link" routerLink="/wardrobe">View all →</a>
+    </div>
+    @if (recent().length) {
+      <div class="wardrobe-grid recent-grid">
+        @for (item of recent(); track item.id) {
+          <app-garment-card [item]="item" />
         }
-        @case ('connected') {
-          The local server is reachable.
-        }
-        @case ('unavailable') {
-          The local server could not be reached. Check that it is running and try again.
-        }
-      }
-    </p>
-    <button type="button" (click)="checkConnection()" [disabled]="connection() === 'checking'">
-      Check again <span aria-hidden="true">↗</span>
-    </button>
-  </div>
-</section>
+      </div>
+    } @else {
+      <div class="empty-state">
+        <h2>Your wardrobe starts with one piece.</h2>
+        <p>
+          A clear photo and a few details are all you need. You can always enter the details
+          manually.
+        </p>
+        <a class="button" routerLink="/wardrobe/add">Add your first garment →</a>
+      </div>
+    }
+  </section>
+}
+<p class="later-note">
+  Outfit styling and trip planning are still to come. For now, make space for the clothes you
+  already own.
+</p>

@@ -1,0 +1,207 @@
+<form
+  class="metadata-form"
+  (submit)="submit($event)"
+  (input)="markEdited($event)"
+  (change)="markEdited($event)"
+  [attr.aria-busy]="busy()"
+>
+  <div class="section-heading">
+    <div>
+      <p class="eyebrow">{{ suggestion() ? 'Your review' : 'Make it yours' }}</p>
+      <h2>{{ suggestion() ? 'Approve with your corrections' : 'Clothing details' }}</h2>
+    </div>
+    @if (suggestion()) {
+      <button type="button" class="quiet small" (click)="manual.emit()" [disabled]="busy()">
+        Edit manually instead
+      </button>
+    }
+  </div>
+  <p class="muted">
+    Saving is your confirmation that these details are ready. Suggestions stay separate until you
+    approve them.
+  </p>
+  @if (suggestion()) {
+    <p class="notice">
+      Fields you explicitly edit here override the selected suggestion. Uncertain or unknown
+      suggestions preserve existing values. Type an uncertain value yourself if you want to use it.
+    </p>
+  }
+  @if (error()) {
+    <p class="notice error" role="alert">{{ error() }}</p>
+  }
+  <fieldset [disabled]="busy()">
+    <legend class="sr-only">Editable garment metadata</legend>
+    <div class="form-grid">
+      <div class="field wide">
+        <label for="item-name">Name <span class="muted">(required)</span></label>
+        <input id="item-name" name="name" required maxlength="160" [value]="initial().name" />
+      </div>
+      <div class="field">
+        <label for="item-category">Category</label>
+        <select id="item-category" name="category" [value]="initial().category">
+          @for (value of categories; track value) {
+            <option [value]="value" [selected]="initial().category === value">
+              {{ label(value) }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="item-subcategory">Subcategory</label>
+        <input
+          id="item-subcategory"
+          name="subcategory"
+          maxlength="100"
+          [value]="initial().subcategory ?? ''"
+          placeholder="e.g. Bomber jacket"
+        />
+      </div>
+      <div class="field">
+        <label for="item-primary">Primary colour</label>
+        <select id="item-primary" name="primaryColour" [value]="initial().primaryColour">
+          @for (value of colours; track value) {
+            <option [value]="value" [selected]="initial().primaryColour === value">
+              {{ value }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="item-secondary">Secondary colour</label>
+        <select
+          id="item-secondary"
+          name="secondaryColour"
+          [value]="initial().secondaryColour ?? ''"
+        >
+          <option value="" [selected]="initial().secondaryColour === null">None / not known</option>
+          @for (value of colours; track value) {
+            <option [value]="value" [selected]="initial().secondaryColour === value">
+              {{ value }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="item-brand">Brand</label
+        ><input id="item-brand" name="brand" maxlength="100" [value]="initial().brand ?? ''" />
+      </div>
+      <div class="field">
+        <label for="item-size">Size label</label
+        ><input
+          id="item-size"
+          name="sizeLabel"
+          maxlength="50"
+          [value]="initial().sizeLabel ?? ''"
+        />
+      </div>
+      <div class="field wide">
+        <label for="item-material">Material</label
+        ><input
+          id="item-material"
+          name="material"
+          maxlength="160"
+          [value]="initial().material ?? ''"
+        />
+      </div>
+      <div class="field">
+        <label for="item-formality">Formality</label>
+        <select id="item-formality" name="formality" [value]="initial().formality">
+          @for (value of formalities; track value) {
+            <option [value]="value" [selected]="initial().formality === value">
+              {{ label(value) }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="item-warmth">Warmth</label>
+        <select id="item-warmth" name="warmth" [value]="initial().warmth">
+          @for (value of warmths; track value) {
+            <option [value]="value" [selected]="initial().warmth === value">{{ value }}</option>
+          }
+        </select>
+      </div>
+      <fieldset class="season-options wide">
+        <legend>Seasons <span class="muted">(choose at least one)</span></legend>
+        @for (value of seasons; track value) {
+          <label
+            ><input
+              type="checkbox"
+              name="seasons"
+              [value]="value"
+              [checked]="initial().seasons.includes(value)"
+            />{{ label(value) }}</label
+          >
+        }
+        <p class="field-help">
+          All season takes priority. Unknown is removed when a specific season is chosen.
+        </p>
+      </fieldset>
+      <div class="field wide">
+        <label for="item-availability">Availability</label>
+        <select id="item-availability" name="availability" [value]="initial().availability">
+          @for (value of availabilities; track value) {
+            <option [value]="value" [selected]="initial().availability === value">
+              {{ value }}
+            </option>
+          }
+        </select>
+      </div>
+      <div class="field wide">
+        <label for="item-notes">Notes</label
+        ><textarea
+          id="item-notes"
+          name="notes"
+          rows="4"
+          maxlength="2000"
+          [value]="initial().notes ?? ''"
+        ></textarea>
+      </div>
+      <div class="field">
+        <label for="item-price">Purchase price</label
+        ><input
+          id="item-price"
+          name="price"
+          inputmode="decimal"
+          maxlength="24"
+          [value]="
+            priceText(initial().purchasePriceMinor, initial().currencyCode ?? defaultCurrency())
+          "
+          aria-describedby="price-help"
+        />
+      </div>
+      <div class="field">
+        <label for="item-currency">Currency</label
+        ><input
+          id="item-currency"
+          name="currencyCode"
+          maxlength="3"
+          pattern="[A-Za-z]{3}"
+          [value]="initial().currencyCode ?? defaultCurrency()"
+          aria-describedby="price-help"
+        />
+      </div>
+      <p class="field-help wide" id="price-help">
+        Optional. Enter the amount with a decimal point and a three-letter currency code (for
+        example GBP). Decimal places follow the selected currency. A blank price clears both values.
+      </p>
+    </div>
+  </fieldset>
+  @if (suggestion()?.isStale) {
+    <p class="notice error">
+      This suggestion is stale. Switch to manual editing or choose a current suggestion.
+    </p>
+  }
+  <div class="actions">
+    <button type="submit" [disabled]="busy() || suggestion()?.isStale">
+      {{
+        busy()
+          ? 'Please wait…'
+          : suggestion()
+            ? 'Approve suggestion & corrections'
+            : 'Save & mark ready'
+      }}
+    </button>
+    <span class="field-help">Unsaved changes stay in this tab.</span>
+  </div>
+</form>

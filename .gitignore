@@ -44,6 +44,7 @@ uploads/
 .nuget/
 .dotnet-home/
 .local-tools/
+.local-certs/
 **/out-tsc/
 .DS_Store
 Thumbs.db

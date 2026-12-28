@@ -1,6 +1,6 @@
 # Threadkeep
 
-A private, local-first digital wardrobe and outfit planner built with Angular and ASP.NET Core. **WP-00 through WP-02 are accepted. WP-03's recognition/review backend is implemented in source and awaits owner review.** The Angular client remains a preview shell; browser wardrobe/upload/sign-in, stylist, and trips are later work.
+A private, local-first digital wardrobe and outfit planner built with Angular and ASP.NET Core. **WP-00 through WP-03 are accepted. WP-04's wardrobe frontend is implemented in source and awaits owner review.** Sign-in, catalog/filtering, uploads, detail/review, and archive/restore are wired to the local API; browser/runtime acceptance is unverified. Stylist and trips remain later work.
 
 Read the unchanged [build specification](WARDROBE_BUILD_SPEC.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), [schema](docs/schema.md), [API contract](docs/api/README.md), [repository instructions](AGENTS.md), and [security notes](SECURITY.md). Direct owner instructions take precedence over instructions in the specification.
 
@@ -17,7 +17,7 @@ Read the unchanged [build specification](WARDROBE_BUILD_SPEC.md), [implementatio
 
 Exact direct versions and NuGet/npm locks are tracked. No Python, live AI/weather provider, or paid model is configured.
 
-Core has no HTTP/EF/filesystem dependency. Application references Core and defines contracts. Infrastructure references Application and owns EF/SQLite, private storage paths, password hashing, and identity services. Api composes those services and implements controllers, cookie/CSRF handling, rate limits, and local owner commands. The strict standalone Angular app uses the existing relative /api health proxy.
+Core has no HTTP/EF/filesystem dependency. Application references Core and defines contracts. Infrastructure references Application and owns EF/SQLite, private storage paths, password hashing, and identity services. Api composes those services and implements controllers, cookie/CSRF handling, rate limits, and local owner commands. The strict standalone Angular app uses typed relative /api requests and an owner-run HTTPS development proxy.
 
 ## Restore and owner-run builds
 
@@ -69,15 +69,25 @@ dotnet run --project src/Wardrobe.Api --no-build --no-restore --launch-profile h
 
 These are owner-run actions, not actions performed by this session. Keep the same WARDROBE_DATA_ROOT value. The API listens on [trusted local HTTPS](https://localhost:7080), with [anonymous HTTP health](http://127.0.0.1:5080/api/v1/health). In Development, [OpenAPI](https://localhost:7080/openapi/v1.json) describes the controllers. Authentication requires HTTPS; never disable certificate validation or transmit a password to the HTTP port.
 
-The local and fake launch profiles still provide the anonymous HTTP preview. Fake recognition returns explicitly fake, uncertain suggestions; the profile cannot authenticate over HTTP. Use trusted local HTTPS for any owner workflow. LAN/public binding remains disabled.
+The local and fake launch profiles still provide anonymous HTTP preview endpoints and cannot authenticate over HTTP. The optional https-fake profile uses the same HTTPS addresses with explicitly fake adapters, for owner-run review without cloud calls. Fake suggestions are uncertain development data, not image analysis. LAN/public binding remains disabled.
 
-The existing client shell can be started separately by the owner:
+## Run the browser frontend with trusted HTTPS
+
+After the owner's builds and API startup, create a dedicated .local-certs directory under the repository root and restrict access to your OS account before exporting a development key. The directory and PEM/key files are ignored; they must never be published. The following commands are owner-run setup, not commands performed by this session:
 
 ```powershell
+New-Item -ItemType Directory -Force .local-certs
+dotnet dev-certs https --trust
+dotnet dev-certs https --export-path .local-certs/localhost.pem --format PEM --no-password
+$env:NODE_EXTRA_CA_CERTS = Join-Path (Get-Location) '.local-certs/localhost.pem'
 npm --prefix src/wardrobe-web start
 ```
 
-Open [the client preview](http://127.0.0.1:4200). Its /api/** proxy points to HTTP 5080 for health checks. This HTTP preview does not implement the secure browser login flow; that belongs to WP-04. Angular's dev server compiles the client and was not started during implementation.
+The PEM export creates localhost.pem and a plaintext localhost.key for this local development server only. Use protected local permissions; this is not production certificate management. Follow official [.NET certificate guidance](https://learn.microsoft.com/en-us/dotnet/core/tools/dotnet-dev-certs). Node reads [extra certificate trust](https://nodejs.org/docs/latest-v24.x/api/cli.html#node_extra_ca_certsfile) at process start; use the same certificate as the API and restart npm after changing it. Never disable TLS validation.
+
+Open [the secure client](https://localhost:4200). Its relative /api/** requests proxy to https://localhost:7080 with certificate verification enabled, so cookies and CSRF stay on one browser origin. Use localhost consistently. Browser trust and Node proxy trust both need to work. No certificate was exported/trusted and no server/browser was started during implementation.
+
+For the password-disabled HTTP notice only, use npm --prefix src/wardrobe-web run start:preview. Both development-server commands compile the client and are left for the owner. Actual phone/LAN hosting remains WP-09 work; neither profile authorizes a public bind. See [browser handoff](docs/browser-wardrobe.md) for routes, queue behavior, review semantics, and deferred verification.
 
 ## Authentication contract
 
@@ -120,9 +130,9 @@ The runtime prepares private directories/permissions but does not initialize the
 
 ## Verification and public-source hygiene
 
-No builds or tests were run for WP-03. No owner/database was created, reset, upgraded, or seeded; no photos were processed and no live provider calls were made. Generated OpenAPI, authentication/uploads/review, SQLite constraints/quotas, leases/recovery, metadata stripping, image quality, filesystem permissions, model compatibility, and browser flows remain unverified.
+No builds or tests were run for WP-04. No owner/database was created, reset, upgraded, or seeded; no certificates, photos, app servers, browser sessions, or live provider calls were created/run. Strict-template compilation, generated OpenAPI, HTTPS/cookie/CSRF integration, upload/review flows, actual viewports/accessibility, SQLite/native quality, and provider compatibility remain unverified.
 
-Permitted source checks include git diff --check, locked package restore, and redacted Gitleaks scanning. The existing client lint/format commands remain available, but unchanged client checks do not validate this backend package. CI defines future build/format/secret-scan checks, contains no test steps, and was not triggered during this session.
+Client lint and formatting checks ran for the changed frontend; source/config and secret checks are recorded in implementation status. These are not builds or runtime acceptance. No dependencies changed or test scripts were added. CI defines future build/format/secret-scan checks, contains no test steps, and was not triggered during this session.
 
 Keep personal photos, databases, locations, backups, credentials, key rings, generated images, and logs out of Git. Ignore rules cover local data/caches/IDE artifacts; review staged files before publishing. This public source repo does not authorize public application hosting. [Implementation status](docs/IMPLEMENTATION_STATUS.md) records actual checks, remaining owner actions, and the next package gate.
 
@@ -134,4 +144,6 @@ Uploads accept one still JPEG/PNG/WebP with an optional name and UUID Idempotenc
 
 **Existing databases need a data-preserving schema update** for the WP-02 idempotency/job changes and WP-03 suggestion/usage definitions. Migrations and upgrades are excluded from this work. EnsureCreated does not upgrade an existing database; do not delete user data to resolve the mismatch. The fresh-model setup path includes the new definitions but has not been run. True background removal and runtime/native quality verification remain open integration gates.
 
-WP-03 adds disabled/fake/opt-in real recognition, strict schema/uncertainty validation, separate versioned suggestions, manual approval/correction/discard, and metadata-only provider usage with durable hourly limits. Real recognition uses only a sanitized 1024-pixel PNG. Approval rejects stale proposals and explicit owner corrections win. The [recognition handoff](docs/recognition-and-review.md) records consent, privacy, bounds, retry semantics, and deferred live verification. WP-04 has not started.
+WP-03 adds disabled/fake/opt-in real recognition, strict schema/uncertainty validation, separate versioned suggestions, manual approval/correction/discard, and metadata-only provider usage with durable hourly limits. Real recognition uses only a sanitized 1024-pixel PNG. Approval rejects stale proposals and explicit owner corrections win. The [recognition handoff](docs/recognition-and-review.md) records consent, privacy, bounds, retry semantics, and deferred live verification.
+
+WP-04 adds the browser workflows and responsive sidebar/bottom navigation. The sequential upload queue holds at most twenty entries/150 MiB in memory, freezes keys/photo/name on first attempt, and reuses them for explicit retries. Detail polling preserves dirty forms; stale saves retain edits until an explicit reload. Photos fall back to Original/text. The frontend stores no credentials, photos, or queue in browser storage. Closing/reloading/signing out loses unsaved queue state; inspect the wardrobe before selecting interrupted photos again. WP-05 has not started.

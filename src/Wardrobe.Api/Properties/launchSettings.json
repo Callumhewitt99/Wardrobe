@@ -27,6 +27,17 @@
         "WARDROBE_BACKGROUND_MODE": "fake",
         "WARDROBE_WEATHER_MODE": "fake"
       }
+    },
+    "https-fake": {
+      "applicationUrl": "https://localhost:7080;http://127.0.0.1:5080",
+      "environmentVariables": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "WARDROBE_WEATHER_MODE": "fake",
+        "WARDROBE_BACKGROUND_MODE": "fake",
+        "WARDROBE_AI_MODE": "fake"
+      },
+      "launchBrowser": false,
+      "commandName": "Project"
     }
   }
 }
