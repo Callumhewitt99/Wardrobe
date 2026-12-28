@@ -1,6 +1,6 @@
 # Threadkeep
 
-A private, local-first digital wardrobe and outfit planner built with Angular and ASP.NET Core. **WP-00 through WP-09 are accepted.** WP-10 adds wardrobe and trip weather enhancements for owner review. [Implementation status](docs/IMPLEMENTATION_STATUS.md)
+A private, local-first digital wardrobe and outfit planner built with Angular and ASP.NET Core. **WP-00 through WP-10 are accepted.** WP-11 starts with browser installation for owner review. [Implementation status](docs/IMPLEMENTATION_STATUS.md)
 
 Read the unchanged [build specification](WARDROBE_BUILD_SPEC.md), [implementation status](docs/IMPLEMENTATION_STATUS.md), [schema](docs/schema.md), [API contract](docs/api/README.md), [repository instructions](AGENTS.md), and [security notes](SECURITY.md). Direct owner instructions take precedence over instructions in the specification.
 
@@ -138,7 +138,7 @@ The runtime prepares private directories/permissions but does not initialize the
 
 ## Verification and public-source hygiene
 
-The owner excluded builds and tests for WP-10. Compilation, browser workflows and the new weather and wardrobe flows remain unverified. [Implementation status](docs/IMPLEMENTATION_STATUS.md)
+The owner excluded builds and tests for WP-11. Browser installation and device launch remain unverified. [Implementation status](docs/IMPLEMENTATION_STATUS.md)
 
 WP-09 also reviews dependency advisories and documents owner-run release checks. [Release readiness](docs/release-readiness.md)
 
@@ -167,6 +167,10 @@ WP-08 adds the Trips browser workflow. Create a trip, edit activities and manual
 ## Wardrobe and trip enhancements
 
 WP-10 adds garment favourites, batch laundry updates, and per-garment wear counts and cost per wear. Trip weather is optional and requires host opt-in plus an explicit lookup. Saved manual weather takes precedence. The favourites field adds a P1 schema requirement for existing WP-09 data. [Usage and compatibility](docs/wardrobe-enhancements.md)
+
+## Install Threadkeep as a web app
+
+On supported browsers, open Threadkeep at its trusted HTTPS address and use the browser’s install or Home Screen command. The installed app connects to the same private host. [Installation guide](docs/install-web-app.md)
 
 ## Backup and recovery
 

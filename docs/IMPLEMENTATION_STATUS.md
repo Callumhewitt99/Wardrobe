@@ -1,8 +1,8 @@
 # Implementation status
 
 Last updated: 2026-12-28
-Target release: P1
-Active branch: wp-10-wardrobe-enhancements, based on accepted WP-09 commit 7adbeb4
+Target release: P2 browser installation slice
+Active branch: wp-11-installable-web-app, based on accepted WP-10 commit 6e611e2
 
 | Package | Status | Owner/branch | Evidence / blocker |
 |---|---|---|---|
@@ -16,10 +16,26 @@ Active branch: wp-10-wardrobe-enhancements, based on accepted WP-09 commit 7adbe
 | WP-07 | Accepted and committed | wp-07-trip-planner | Commit 667bee7. Runtime verification remains deferred. |
 | WP-08 | Accepted and committed | wp-08-trip-frontend | Owner accepted the trip and packing screens. Commit a69b20a. |
 | WP-09 | Accepted and committed | wp-09-local-release | Commit 7adbeb4. Deferred release checks remain recorded below. |
-| WP-10 | Accepted by owner | wp-10-wardrobe-enhancements | The P1 schema requirement and deferred checks remain recorded below. |
-| WP-11 | Authorized | — | Begin P2 exploration after committing WP-10. |
+| WP-10 | Accepted and committed | wp-10-wardrobe-enhancements | Commit 6e611e2. The P1 schema requirement and deferred checks remain recorded below. |
+| WP-11 | Installation slice accepted by owner | wp-11-installable-web-app | Manifest, icons, HTTPS asset serving and browser installation guide. Device verification remains deferred. |
 
-## WP-10 handoff
+## WP-11 handoff
+
+- The owner accepted WP-10, committed as 6e611e2. The owner accepted the WP-11 installation slice and authorized a separate branch for WR-04 background removal.
+- Started P2 with browser installation under WR-11. Added an origin-relative manifest, Threadkeep icons, explicit HTTPS serving of those public assets, and on-device guidance under More. Browser-managed installation retains the existing host connection and sign-in. [Installation guide](install-web-app.md) · [ADR 0015](decisions/0015-wp11-installable-web-app.md)
+- This slice uses the installed browser window without adding a service worker or offline wardrobe storage. The owner excluded builds and tests. Host startup, real installation and stand-alone launch on Windows and iPhone remain pending.
+
+## WP-11 verification
+
+| Check | Result |
+|---|---|
+| Accepted WP-10 Git and secret hygiene | Staged whitespace check and redacted secret scan passed before commit 6e611e2. The new branch started clean. |
+| Installation assets | Verified manifest identity and scope, eligible icon sizes, PNG headers, the maskable icon safe area, Angular asset configuration, and exact host paths and MIME declarations. |
+| Source integrity | Parsed 93 C# syntax trees, 6 XML files, 18 JSON files, the web manifest and 43 TypeScript files. Resolved relative browser imports and template paths. The imported specification hash remains unchanged. |
+| Lint, formatting, whitespace, and secrets | Passed. The redacted scan found no leaks. |
+| Builds, tests, deployment, app startup, and actual browser installation | Deferred. |
+
+## Accepted WP-10 handoff
 
 - The owner accepted WP-09, committed as 7adbeb4. The owner accepted WP-10 and requested its commit and a new WP-11 branch.
 - Added versioned garment favourites and a favourites filter. Available and Laundry views support batch state changes, with owner and version checks and all-or-nothing updates.

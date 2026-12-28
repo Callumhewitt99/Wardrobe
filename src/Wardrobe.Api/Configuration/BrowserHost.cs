@@ -7,7 +7,7 @@ namespace Wardrobe.Api.Configuration;
 internal static partial class BrowserHost
 {
     private const string DocumentPolicy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
-        "img-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; " +
+        "img-src 'self'; manifest-src 'self'; connect-src 'self'; object-src 'none'; frame-ancestors 'none'; " +
         "base-uri 'self'; form-action 'self'";
 
     public static void Map(WebApplication app, string root)
@@ -19,8 +19,8 @@ internal static partial class BrowserHost
 
         app.Use(async (context, next) =>
         {
-            var requested = context.Request.Path.Value;
-            if (!CanRead(context) || requested is null || !AssetName().IsMatch(requested))
+            if (!CanRead(context) || context.Request.Path.Value is not string requested ||
+                MediaType(requested) is not string type)
             {
                 await next(context);
                 return;
@@ -33,13 +33,6 @@ internal static partial class BrowserHost
                 await next(context);
                 return;
             }
-            var type = Path.GetExtension(name) switch
-            {
-                ".js" => "text/javascript",
-                ".css" => "text/css",
-                ".woff2" => "font/woff2",
-                _ => "application/octet-stream"
-            };
             context.Response.Headers.CacheControl = "no-cache";
             await Results.File(file, type).ExecuteAsync(context);
         });
@@ -61,6 +54,20 @@ internal static partial class BrowserHost
 
     private static bool CanRead(HttpContext context) => context.Request.IsHttps &&
         (HttpMethods.IsGet(context.Request.Method) || HttpMethods.IsHead(context.Request.Method));
+
+    private static string? MediaType(string path) => path switch
+    {
+        "/manifest.webmanifest" => "application/manifest+json",
+        "/threadkeep-192.png" or "/threadkeep-512.png" or "/threadkeep-maskable.png" or "/threadkeep-touch.png" => "image/png",
+        _ when AssetName().IsMatch(path) => Path.GetExtension(path) switch
+        {
+            ".js" => "text/javascript",
+            ".css" => "text/css",
+            ".woff2" => "font/woff2",
+            _ => null
+        },
+        _ => null
+    };
 
     [GeneratedRegex(@"\A/[a-zA-Z0-9][a-zA-Z0-9._-]{0,160}\.(js|css|woff2)\z", RegexOptions.CultureInvariant)]
     private static partial Regex AssetName();

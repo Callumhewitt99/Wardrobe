@@ -40,8 +40,29 @@ import { RouterLink } from '@angular/router';
           uploads again.
         </p>
       </section>
+      <section class="simple-panel" aria-labelledby="install-heading">
+        <h2 id="install-heading">Use Threadkeep as an app</h2>
+        @if (standalone) {
+          <p>Threadkeep is open as a web app.</p>
+        } @else {
+          <dl>
+            <dt><strong>iPhone or iPad</strong></dt>
+            <dd>
+              In Safari, open Share, choose Add to Home Screen, and enable Open as Web App if
+              offered.
+            </dd>
+            <dt><strong>Desktop or Android</strong></dt>
+            <dd>Choose Install or Add to Home Screen from your browser’s menu when available.</dd>
+          </dl>
+        }
+        <p>The app connects to your Threadkeep host over trusted HTTPS each time you use it.</p>
+      </section>
     </div>
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class More {}
+export class More {
+  protected readonly standalone =
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+}

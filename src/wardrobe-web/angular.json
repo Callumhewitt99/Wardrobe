@@ -27,6 +27,13 @@
             "tsConfig": "tsconfig.app.json",
             "index": "src/index.html",
             "styles": ["src/styles.css"],
+            "assets": [
+              {
+                "glob": "*",
+                "input": "src/install-assets",
+                "output": "/"
+              }
+            ],
             "outputPath": "dist/wardrobe-web"
           },
           "configurations": {

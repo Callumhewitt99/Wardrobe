@@ -1,6 +1,6 @@
 # Local hosting and private owner setup
 
-WP-00 through WP-09 are accepted. The release record retains deferred target Windows and iPhone verification. WP-10 adds an optional weather configuration and a favourites field in the wardrobe schema. [Implementation status](IMPLEMENTATION_STATUS.md)
+WP-00 through WP-10 are accepted. The release record retains deferred target Windows and iPhone verification. WP-11 starts with browser installation on the published HTTPS origin. [Implementation status](IMPLEMENTATION_STATUS.md)
 
 ## Run locally
 
@@ -9,6 +9,8 @@ Follow the README for owner-run compilation, owner setup, and trusted HTTPS star
 The https launch profile uses https://localhost:7080 and HTTP health on 5080. The https-fake profile uses the same addresses with deterministic adapters. The local and fake profiles use anonymous HTTP endpoints where password sign-in is unavailable. The Angular HTTPS development profile on localhost:4200 uses a certificate-verifying API proxy. Its exported development private key is sensitive and belongs in a private .local-certs directory. [Browser wardrobe development](browser-wardrobe.md)
 
 Kestrel accepts loopback endpoints only. Phone access requires a separate trusted HTTPS proxy and narrow firewall rules after the owner opts in. Keep credentials and private keys outside the repository and send passwords only over verified HTTPS. [Phone setup and checklist](windows-and-phone.md)
+
+Publish the complete Angular browser output to include the installation manifest and icons. Supported browsers can install Threadkeep from that HTTPS origin. [Installation guide](install-web-app.md)
 
 ## Protect and recover private data
 

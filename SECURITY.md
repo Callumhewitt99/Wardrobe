@@ -31,3 +31,5 @@ Host-only backup and recovery take place with the app stopped. Snapshots omit pa
 Runtime, Windows ACL, recovery and iPhone verification remain open. [Release readiness](docs/release-readiness.md)
 
 WP-10 weather defaults to manual. The owner can opt into Open-Meteo through separate host configuration. An explicit lookup can send a destination name, then approximate coordinates, time zone and covered forecast dates. The app bounds responses, retains lookup results temporarily in process memory, and removes default HTTP client request logging for weather. Avoid logging weather lookup URLs or private trip details at the proxy. [Weather data handling](docs/wardrobe-enhancements.md#optional-trip-weather)
+
+WP-11 browser installation adds a public manifest and four named brand icons on the HTTPS browser origin. The manifest contains only app identity and launch information. Installed windows use the same server session and authorized APIs, with the host reachable over trusted HTTPS. Installation adds no service worker or persistent wardrobe cache. [Installation and privacy](docs/install-web-app.md)
