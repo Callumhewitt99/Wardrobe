@@ -1,0 +1,35 @@
+name: Owner release verification
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration-and-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: |
+            src/wardrobe-web/package-lock.json
+            tests/e2e/package-lock.json
+      - run: npm install --global npm@11.21.3 --ignore-scripts
+      - run: dotnet restore Wardrobe.sln --configfile NuGet.Config --locked-mode
+      - run: dotnet build Wardrobe.sln --no-restore --configuration Release
+      - run: npm --prefix src/wardrobe-web ci --ignore-scripts --no-audit --no-fund
+      - run: npm --prefix src/wardrobe-web run build
+      - run: npm --prefix tests/e2e ci --ignore-scripts --no-audit --no-fund
+      - run: npm --prefix tests/e2e exec -- playwright install --with-deps chromium
+      - run: dotnet tests/Wardrobe.IntegrationTests/bin/Release/net10.0/Wardrobe.IntegrationTests.dll
+      - run: npm --prefix tests/e2e test

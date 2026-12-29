@@ -1,8 +1,8 @@
 # Implementation status
 
-Last updated: 2026-12-28
+Last updated: 2026-12-29
 Target release: P0 release verification
-Active branch: wr-04-background-removal, based on accepted WP-11 commit 87b0504
+Active branch: release-verification-suite, based on accepted WR-04 commit 7c55201
 
 | Package | Status | Owner/branch | Evidence / blocker |
 |---|---|---|---|
@@ -18,7 +18,24 @@ Active branch: wr-04-background-removal, based on accepted WP-11 commit 87b0504
 | WP-09 | Accepted and committed | wp-09-local-release | Commit 7adbeb4. Deferred release checks remain recorded below. |
 | WP-10 | Accepted and committed | wp-10-wardrobe-enhancements | Commit 6e611e2. The P1 schema requirement and deferred checks remain recorded below. |
 | WP-11 | Installation slice accepted and committed | wp-11-installable-web-app | Commit 87b0504. Device verification remains deferred. |
-| WR-04 | Accepted by owner | wr-04-background-removal | Target-host derivative quality and job recovery evidence remains outstanding in the release record. |
+| WR-04 | Accepted and committed | wr-04-background-removal | Commit 7c55201. Target-host derivative quality remains unverified. |
+| Release verification | First slice accepted by owner | release-verification-suite | Integration, browser and performance fixture source. Execution and remaining matrix coverage are open. |
+
+## Release verification handoff
+
+- Created release-verification-suite from the clean WR-04 commit 7c55201. The owner accepted the first slice and requested a separate branch for the remaining coverage. Build and test execution remain deferred.
+- Added a shared fixture for real loopback HTTPS, synthetic accounts, and disposable SQLite and image storage. Integration cases exercise owner and CSRF boundaries, uploads and derivatives, leases, version conflicts, outfit and trip constraints, backup/restore and immutable wear records.
+- Added Chromium scenarios at desktop and narrow widths and a fixture that measures a 300-garment catalogue, an approximately 5 MiB JPEG upload, outfit generation and a fourteen-day trip. The manual workflow and local commands use locked dependencies. [Coverage and commands](release-verification-suite.md) · [ADR 0017](decisions/0017-release-verification-fixtures.md)
+- The target Windows PC and iPhone, real WR-04 results, remaining matrix conditions and performance results are still needed. [Release blockers](release-readiness.md#release-blockers)
+
+## Source checks for the release verification slice
+
+| Check | Result |
+|---|---|
+| Dependency lockfiles | NuGet restore generated the two new project locks. Metadata-only npm resolution generated the Playwright lock. |
+| Source and configuration | Parsed eight C# files, two project files, and seven TypeScript and JSON files. Prettier checks passed for the browser suite and manual workflow. The imported specification hash is unchanged. |
+| Whitespace and secrets | git diff --check and the redacted Gitleaks scan passed. |
+| Builds, suites and benchmark | Deferred. No browsers were installed and the workflow was not dispatched. |
 
 ## WR-04 handoff
 

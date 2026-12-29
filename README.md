@@ -139,7 +139,7 @@ The runtime prepares private directories/permissions but does not initialize the
 
 ## Verification and public-source hygiene
 
-The owner excluded builds and tests for WR-04. Local model execution, derivative quality and job behavior await owner verification. [Implementation status](docs/IMPLEMENTATION_STATUS.md)
+The release verification branch adds an xUnit integration suite, Chromium end-to-end cases, and a runnable synthetic performance fixture. The owner excluded builds and tests during implementation. [Owner-run commands and coverage](docs/release-verification-suite.md) · [Implementation status](docs/IMPLEMENTATION_STATUS.md)
 
 WP-09 also reviews dependency advisories and documents owner-run release checks. [Release readiness](docs/release-readiness.md)
 
