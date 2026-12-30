@@ -30,6 +30,10 @@ try
         case ["performance"]:
             await CatalogueBenchmark.RunAsync(stopping.Token);
             return 0;
+        case ["paused-tagging", var dataRoot, var id] when Console.IsInputRedirected && Console.IsOutputRedirected &&
+                                                          Guid.TryParseExact(id, "D", out var jobId):
+            await PausedTagging.RunChildAsync(dataRoot, jobId, stopping.Token);
+            return 0;
         default:
             Console.Error.WriteLine("Usage: Wardrobe.Fixtures performance. The serve command is launched by the browser suite.");
             return 2;

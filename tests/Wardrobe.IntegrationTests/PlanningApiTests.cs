@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using Microsoft.EntityFrameworkCore;
 using Wardrobe.Application.Contracts;
 using Wardrobe.Application.Styling;
 using Wardrobe.Application.Trips;
@@ -38,6 +39,72 @@ public sealed class PlanningApiTests
         using var oversized = await owner.SendAsync(HttpMethod.Post, "stylist/generate",
             new GenerateOutfitsRequest(new string('x', 501)), token);
         Assert.Equal(HttpStatusCode.BadRequest, oversized.StatusCode);
+    }
+
+    [Fact]
+    public async Task T19_Stylist_rejects_requests_above_the_transport_limit()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var host = await FixtureHost.StartAsync(6, cancellationToken: token);
+        using var owner = new FixtureSession(host.CreateClient());
+        await owner.SignInAsync(host.Password, token);
+
+        using var response = await owner.SendAsync(HttpMethod.Post, "stylist/generate",
+            new GenerateOutfitsRequest(new string('x', 32_768)), token);
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task T13_Mid_write_failure_rolls_back_the_plan_and_packing()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var host = await FixtureHost.StartAsync(6, cancellationToken: token);
+        using var owner = new FixtureSession(host.CreateClient());
+        await owner.SignInAsync(host.Password, token);
+        var start = new DateOnly(2032, 3, 27);
+        var trip = await owner.WriteAsync<TripDetail>(HttpMethod.Post, "trips",
+            new CreateTripRequest("Fixture rollback weekend", "Fixture city", start, start.AddDays(2)),
+            HttpStatusCode.Created, token);
+        var path = $"trips/{trip.Id}";
+        trip = await owner.WriteAsync<TripDetail>(HttpMethod.Post, path + "/packing",
+            new AddPackingRequest(trip.Version, "Fixture adaptor", 2), HttpStatusCode.OK, token);
+        trip = await GenerateAsync(owner, trip, token);
+        var generated = trip.Packing.First(entry => entry.Source == PackingSource.Generated);
+        trip = await owner.WriteAsync<TripDetail>(HttpMethod.Patch, $"{path}/packing/{generated.Id}",
+            new EditPackingRequest(trip.Version, true), HttpStatusCode.OK, token);
+
+        await using var database = host.OpenDatabase();
+        await database.Database.ExecuteSqlRawAsync("""
+            CREATE TRIGGER FixtureFailNewTripOutfit
+            BEFORE INSERT ON TripDayOutfits
+            BEGIN
+                SELECT RAISE(ABORT, 'Fixture failure during plan replacement');
+            END;
+            """, token);
+        try
+        {
+            // Regeneration deletes the old outfits in the transaction before inserting replacements.
+            using var failure = await owner.SendAsync(HttpMethod.Post, path + "/generate",
+                new GenerateTripRequest(trip.Version), token);
+            Assert.Equal(HttpStatusCode.InternalServerError, failure.StatusCode);
+            Assert.DoesNotContain("Fixture failure during plan replacement", await failure.Content.ReadAsStringAsync(token));
+            var persisted = await owner.GetAsync<TripDetail>(path, token);
+            Assert.Equal(trip.Version, persisted.Version);
+            Assert.Equal(trip.Plan!.GeneratedUtc, persisted.Plan!.GeneratedUtc);
+            Assert.Equal(trip.Days.SelectMany(day => day.Outfits.Select(outfit => outfit.Id)),
+                persisted.Days.SelectMany(day => day.Outfits.Select(outfit => outfit.Id)));
+            Assert.Equal(trip.Packing.Select(entry => (entry.Id, entry.Label, entry.Quantity, entry.IsPacked)),
+                persisted.Packing.Select(entry => (entry.Id, entry.Label, entry.Quantity, entry.IsPacked)));
+        }
+        finally
+        {
+            await database.Database.ExecuteSqlRawAsync("DROP TRIGGER FixtureFailNewTripOutfit", CancellationToken.None);
+        }
+
+        var regenerated = await GenerateAsync(owner, trip, token);
+        Assert.True(regenerated.Version > trip.Version);
+        Assert.True(Assert.Single(regenerated.Packing, entry => entry.Id == generated.Id).IsPacked);
+        Assert.Equal(2, Assert.Single(regenerated.Packing, entry => entry.Source == PackingSource.Manual).Quantity);
     }
 
     [Fact]
@@ -119,6 +186,9 @@ public sealed class PlanningApiTests
         using var tooLong = await owner.SendAsync(HttpMethod.Post, "trips",
             new CreateTripRequest("Invalid range", "Fixture city", dates[0], dates[0].AddDays(14)), token);
         Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+        using var reversed = await owner.SendAsync(HttpMethod.Post, "trips",
+            new CreateTripRequest("Reversed range", "Fixture city", dates[^1], dates[0]), token);
+        Assert.Equal(HttpStatusCode.BadRequest, reversed.StatusCode);
     }
 
     [Fact]

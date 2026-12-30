@@ -62,6 +62,7 @@ public static class SyntheticWardrobe
     }
 
     public static byte[] Png(bool secondColour = false) => EncodeGarment(SKEncodedImageFormat.Png, secondColour);
+    public static byte[] SegmentationPng() => EncodeGarment(SKEncodedImageFormat.Png, false, scale: 8);
     public static byte[] WebP() => EncodeGarment(SKEncodedImageFormat.Webp, false);
 
     public static byte[] OversizePng()
@@ -128,11 +129,12 @@ public static class SyntheticWardrobe
         return closest;
     }
 
-    private static byte[] EncodeGarment(SKEncodedImageFormat format, bool secondColour)
+    private static byte[] EncodeGarment(SKEncodedImageFormat format, bool secondColour, int scale = 1)
     {
-        using var bitmap = new SKBitmap(96, 64);
+        using var bitmap = new SKBitmap(96 * scale, 64 * scale);
         using var canvas = new SKCanvas(bitmap);
         canvas.Clear(new SKColor(239, 232, 218));
+        canvas.Scale(scale);
         using var paint = new SKPaint { Color = secondColour ? new SKColor(120, 59, 45) : new SKColor(28, 71, 117), IsAntialias = true };
         using var garment = new SKPath();
         garment.MoveTo(37, 13);

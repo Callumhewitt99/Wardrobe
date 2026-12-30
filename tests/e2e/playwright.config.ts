@@ -10,6 +10,7 @@ export default defineConfig({
   reporter: 'list',
   projects: [
     { name: 'windows-size', use: { viewport: { width: 1440, height: 900 } } },
+    { name: 'tablet-size', use: { viewport: { width: 768, height: 1024 } } },
     { name: 'narrow', use: { viewport: { width: 375, height: 812 } } },
   ],
 });

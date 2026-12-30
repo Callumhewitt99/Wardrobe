@@ -60,10 +60,11 @@ public sealed class FixtureSession(HttpClient client) : IDisposable
         return await client.SendAsync(request, token);
     }
 
-    public async Task<JobSummary> WaitForJobAsync(Guid itemId, ProcessingOperation operation, CancellationToken token)
+    public async Task<JobSummary> WaitForJobAsync(Guid itemId, ProcessingOperation operation, CancellationToken token,
+        TimeSpan? timeout = null)
     {
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
-        deadline.CancelAfter(TimeSpan.FromSeconds(50));
+        deadline.CancelAfter(timeout ?? TimeSpan.FromSeconds(50));
         while (true)
         {
             var jobs = await GetAsync<List<JobSummary>>($"clothes/{itemId}/jobs", deadline.Token);

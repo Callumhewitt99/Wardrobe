@@ -17,7 +17,10 @@ using Wardrobe.Infrastructure.Storage;
 namespace Wardrobe.Fixtures;
 
 public sealed record FixtureSettings(bool FakeAi = true, string VisionScenario = "valid",
-    string StylistScenario = "valid", bool FakeWeather = false, int JobAttempts = 2, bool ConsentlessRealAi = false);
+    string StylistScenario = "valid", bool FakeWeather = false, int JobAttempts = 2, bool ConsentlessRealAi = false,
+    LocalBackgroundFixture? LocalBackground = null);
+
+public sealed record LocalBackgroundFixture(string PythonPath, string ModelPath);
 
 public sealed class FixtureHost : IAsyncDisposable
 {
@@ -87,6 +90,27 @@ public sealed class FixtureHost : IAsyncDisposable
     }
 
     public WardrobeDbContext OpenDatabase() => OpenDatabase(DataRoot, OwnerId);
+
+    public WardrobeDbContext OpenDatabaseAs(Guid ownerId) => OpenDatabase(DataRoot, ownerId);
+
+    internal static string FixtureAssembly() => RequiredFile(Environment.GetEnvironmentVariable("WARDROBE_TEST_FIXTURE_DLL") ??
+        Path.Combine(RepositoryRoot(), "tests", "Wardrobe.Fixtures", "bin", "Release", "net10.0", "Wardrobe.Fixtures.dll"));
+
+    public async Task<PausedTagging> PauseTaggingAsync(Guid garmentId, CancellationToken cancellationToken)
+    {
+        await StopAsync();
+        var job = new ProcessingJob
+        {
+            OwnerId = OwnerId, ItemId = garmentId, Operation = ProcessingOperation.Tagging,
+            MaxAttempts = 2, NextAttemptUtc = DateTime.UtcNow
+        };
+        await using (var database = OpenDatabase())
+        {
+            database.ProcessingJobs.Add(job);
+            await database.SaveChangesAsync(cancellationToken);
+        }
+        return await PausedTagging.StartAsync(DataRoot, job.Id, cancellationToken);
+    }
 
     public async Task StopAsync()
     {
@@ -201,14 +225,7 @@ public sealed class FixtureHost : IAsyncDisposable
         };
         start.ArgumentList.Add(apiAssembly);
         foreach (var argument in arguments) start.ArgumentList.Add(argument);
-        var inherited = start.Environment.Keys.Where(key =>
-            key.StartsWith("WARDROBE_", StringComparison.OrdinalIgnoreCase) ||
-            key.StartsWith("ASPNETCORE_", StringComparison.OrdinalIgnoreCase) ||
-            key.StartsWith("Kestrel", StringComparison.OrdinalIgnoreCase) ||
-            key.Equals("URLS", StringComparison.OrdinalIgnoreCase) ||
-            key.Equals("DOTNET_URLS", StringComparison.OrdinalIgnoreCase) ||
-            key.Equals("DOTNET_STARTUP_HOOKS", StringComparison.OrdinalIgnoreCase)).ToArray();
-        foreach (var key in inherited) start.Environment.Remove(key);
+        RemoveAppEnvironment(start);
         start.Environment["DOTNET_ENVIRONMENT"] = "Testing";
         start.Environment["ASPNETCORE_ENVIRONMENT"] = "Testing";
         start.Environment["ASPNETCORE_URLS"] = Origin.GetLeftPart(UriPartial.Authority);
@@ -224,6 +241,12 @@ public sealed class FixtureHost : IAsyncDisposable
         start.Environment["WARDROBE_ALLOW_WEATHER_LOOKUP"] = "false";
         start.Environment["WARDROBE_WEATHER_MODE"] = settings.FakeWeather ? "fake" : "manual";
         start.Environment["WARDROBE_BACKGROUND_MODE"] = "fake";
+        if (settings.LocalBackground is LocalBackgroundFixture background)
+        {
+            start.Environment["WARDROBE_BACKGROUND_MODE"] = "local";
+            start.Environment["WARDROBE_BACKGROUND_PYTHON"] = background.PythonPath;
+            start.Environment["WARDROBE_BACKGROUND_MODEL"] = background.ModelPath;
+        }
         start.Environment["WARDROBE_FAKE_VISION_SCENARIO"] = settings.VisionScenario;
         start.Environment["WARDROBE_FAKE_STYLIST_SCENARIO"] = settings.StylistScenario;
         start.Environment["WARDROBE_JOB_MAX_ATTEMPTS"] = settings.JobAttempts.ToString(CultureInfo.InvariantCulture);
@@ -242,7 +265,19 @@ public sealed class FixtureHost : IAsyncDisposable
         catch { process.Dispose(); throw; }
     }
 
-    private static async Task StopProcessAsync(Process process)
+    internal static void RemoveAppEnvironment(ProcessStartInfo start)
+    {
+        var inherited = start.Environment.Keys.Where(key =>
+            key.StartsWith("WARDROBE_", StringComparison.OrdinalIgnoreCase) ||
+            key.StartsWith("ASPNETCORE_", StringComparison.OrdinalIgnoreCase) ||
+            key.StartsWith("Kestrel", StringComparison.OrdinalIgnoreCase) ||
+            key.Equals("URLS", StringComparison.OrdinalIgnoreCase) ||
+            key.Equals("DOTNET_URLS", StringComparison.OrdinalIgnoreCase) ||
+            key.Equals("DOTNET_STARTUP_HOOKS", StringComparison.OrdinalIgnoreCase)).ToArray();
+        foreach (var key in inherited) start.Environment.Remove(key);
+    }
+
+    internal static async Task StopProcessAsync(Process process)
     {
         try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
         catch (InvalidOperationException) when (process.HasExited) { }
@@ -250,11 +285,13 @@ public sealed class FixtureHost : IAsyncDisposable
         await process.WaitForExitAsync(deadline.Token);
     }
 
-    private static WardrobeDbContext OpenDatabase(string dataRoot, Guid? ownerId)
+    internal static WardrobeDbContext OpenDatabase(string dataRoot, Guid? ownerId) =>
+        new(DatabaseOptions(dataRoot), new FixtureOwner(ownerId), TimeProvider.System);
+
+    internal static DbContextOptions<WardrobeDbContext> DatabaseOptions(string dataRoot)
     {
         var connection = new SqliteConnectionStringBuilder(new PrivateDataDirectory(dataRoot).ConnectionString()) { Pooling = false };
-        var options = new DbContextOptionsBuilder<WardrobeDbContext>().UseSqlite(connection.ToString()).Options;
-        return new WardrobeDbContext(options, new FixtureOwner(ownerId), TimeProvider.System);
+        return new DbContextOptionsBuilder<WardrobeDbContext>().UseSqlite(connection.ToString()).Options;
     }
 
     private static string RequiredFile(string path) => File.Exists(path) ? Path.GetFullPath(path) :

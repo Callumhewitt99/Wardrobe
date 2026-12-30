@@ -37,6 +37,8 @@ public sealed class WardrobeApiTests
 
         using var missing = await owner.Client.GetAsync($"api/v1/images/{Guid.NewGuid()}", token);
         Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
+        using var missingItem = await owner.Client.GetAsync($"api/v1/clothes/{Guid.NewGuid()}", token);
+        Assert.Equal(HttpStatusCode.NotFound, missingItem.StatusCode);
         using var allowed = await owner.Client.GetAsync(image.Url, token);
         Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
         Assert.True(allowed.Headers.CacheControl?.NoStore == true);
@@ -46,12 +48,17 @@ public sealed class WardrobeApiTests
         Assert.Equal(HttpStatusCode.NoContent, logout.StatusCode);
         using var afterLogout = await owner.Client.GetAsync(image.Url, token);
         Assert.Equal(HttpStatusCode.Unauthorized, afterLogout.StatusCode);
+
+        await using var outsideOwner = host.OpenDatabaseAs(Guid.NewGuid());
+        Assert.False(await outsideOwner.ClothingItems.AnyAsync(row => row.Id == garment.Id, token));
+        Assert.False(await outsideOwner.ClothingImages.AnyAsync(row => row.Id == image.Id, token));
     }
 
     [Theory]
     [InlineData("jpg", 64, 96)]
     [InlineData("png", 96, 64)]
     [InlineData("webp", 96, 64)]
+    [InlineData("scaled-png", 768, 512)]
     public async Task T02_Uploads_sanitise_supported_images_and_publish_thumbnails(string format, int width, int height)
     {
         var token = TestContext.Current.CancellationToken;
@@ -62,6 +69,7 @@ public sealed class WardrobeApiTests
         {
             "jpg" => SyntheticWardrobe.RotatedJpeg(),
             "png" => SyntheticWardrobe.Png(),
+            "scaled-png" => SyntheticWardrobe.SegmentationPng(),
             _ => SyntheticWardrobe.WebP()
         };
         using var response = await owner.UploadAsync(bytes, $"Synthetic {format}", Guid.NewGuid(), token);
@@ -72,7 +80,8 @@ public sealed class WardrobeApiTests
         foreach (var kind in new[] { ImageKind.Original, ImageKind.Thumbnail })
         {
             var image = Assert.Single(saved.Images, image => image.Kind == kind);
-            Assert.Equal((width, height), (image.Width, image.Height));
+            var dimensions = kind == ImageKind.Thumbnail && format == "scaled-png" ? (480, 320) : (width, height);
+            Assert.Equal(dimensions, (image.Width, image.Height));
             Assert.Equal("image/png", image.MimeType);
             Assert.DoesNotContain("Exif", Encoding.Latin1.GetString(await owner.Client.GetByteArrayAsync(image.Url, token)));
         }
@@ -103,6 +112,33 @@ public sealed class WardrobeApiTests
         using var changed = await owner.UploadAsync(SyntheticWardrobe.Png(secondColour: true), "Synthetic replay", key, token);
         Assert.Equal(HttpStatusCode.Conflict, changed.StatusCode);
         Assert.Single((await owner.GetAsync<PagedResponse<ClothingSummary>>("clothes", token)).Items);
+        Assert.Equal(ProcessingStatus.Succeeded, (await owner.WaitForJobAsync(created.Id, ProcessingOperation.Thumbnail, token)).Status);
+        await using var database = host.OpenDatabase();
+        var images = await database.ClothingImages.AsNoTracking().ToListAsync(token);
+        Assert.Single(images, image => image.ItemId == created.Id && image.Kind == ImageKind.Original);
+        Assert.Single(images, image => image.ItemId == created.Id && image.Kind == ImageKind.Thumbnail);
+        Assert.Equal(images.Select(image => Path.GetFileName(image.StorageKey)).Distinct().Order(),
+            Directory.EnumerateFiles(Path.Combine(host.DataRoot, "objects")).Select(Path.GetFileName).Order());
+    }
+
+    [Fact]
+    public async Task T09_Recognition_rejects_an_unknown_category_without_creating_a_suggestion()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var host = await FixtureHost.StartAsync(settings: new FixtureSettings(VisionScenario: "invalid"),
+            cancellationToken: token);
+        using var owner = new FixtureSession(host.CreateClient());
+        await owner.SignInAsync(host.Password, token);
+        using var response = await owner.UploadAsync(SyntheticWardrobe.Png(), "Invalid category fixture", Guid.NewGuid(), token);
+        var garment = await FixtureSession.ReadAsync<ClothingDetail>(response, HttpStatusCode.Created, token);
+
+        var job = await owner.WaitForJobAsync(garment.Id, ProcessingOperation.Tagging, token);
+        Assert.Equal(ProcessingStatus.Failed, job.Status);
+        Assert.Equal("vision_response_invalid", job.ErrorCode);
+        Assert.Equal(1, job.AttemptCount);
+        var saved = await owner.GetAsync<ClothingDetail>($"clothes/{garment.Id}", token);
+        Assert.Equal(garment.Category, saved.Category);
+        Assert.Empty(saved.Suggestions);
     }
 
     [Fact]

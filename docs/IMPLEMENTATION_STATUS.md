@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-29
 Target release: P0 release verification
-Active branch: release-verification-suite, based on accepted WR-04 commit 7c55201
+Active branch: release-verification-coverage, based on accepted release verification commit 12e1233
 
 | Package | Status | Owner/branch | Evidence / blocker |
 |---|---|---|---|
@@ -19,14 +19,24 @@ Active branch: release-verification-suite, based on accepted WR-04 commit 7c5520
 | WP-10 | Accepted and committed | wp-10-wardrobe-enhancements | Commit 6e611e2. The P1 schema requirement and deferred checks remain recorded below. |
 | WP-11 | Installation slice accepted and committed | wp-11-installable-web-app | Commit 87b0504. Device verification remains deferred. |
 | WR-04 | Accepted and committed | wr-04-background-removal | Commit 7c55201. Target-host derivative quality remains unverified. |
-| Release verification | First slice accepted by owner | release-verification-suite | Integration, browser and performance fixture source. Execution and remaining matrix coverage are open. |
+| Release verification | First slice accepted and committed | release-verification-suite | Commit 12e1233 adds integration, browser and performance fixture source. |
+| Release verification coverage | Implemented in source, awaiting owner review | release-verification-coverage | Recovery and failure cases, three Chromium viewport sizes, and opt-in WR-04 regression coverage. Owner runs the suites and performance fixture. |
 
 ## Release verification handoff
 
-- Created release-verification-suite from the clean WR-04 commit 7c55201. The owner accepted the first slice and requested a separate branch for the remaining coverage. Build and test execution remain deferred.
+- Committed the accepted first slice as 12e1233 and created release-verification-coverage from that commit. Build and test execution remain deferred.
 - Added a shared fixture for real loopback HTTPS, synthetic accounts, and disposable SQLite and image storage. Integration cases exercise owner and CSRF boundaries, uploads and derivatives, leases, version conflicts, outfit and trip constraints, backup/restore and immutable wear records.
 - Added Chromium scenarios at desktop and narrow widths and a fixture that measures a 300-garment catalogue, an approximately 5 MiB JPEG upload, outfit generation and a fourteen-day trip. The manual workflow and local commands use locked dependencies. [Coverage and commands](release-verification-suite.md) · [ADR 0017](decisions/0017-release-verification-fixtures.md)
-- The target Windows PC and iPhone, real WR-04 results, remaining matrix conditions and performance results are still needed. [Release blockers](release-readiness.md#release-blockers)
+- Added active worker crash recovery, owner edits during tagging, rollback during a trip-plan write, and corrupt restore rejection. Added weather failure and partial coverage, private owner-scope assertions, and an HTTP request size case. Chromium now covers upload recovery, concurrent changes across tabs, and tablet width. [ADR 0018](decisions/0018-release-verification-failure-coverage.md)
+- The local background-removal test checks output pixels using the owner’s installed model. The default suite covers missing configuration and manual review. Target Windows and iPhone validation, accessibility walkthroughs, visual WR-04 quality, and performance results remain open. [Opt-in setup](release-verification-suite.md#opt-in-local-background-removal) · [Release blockers](release-readiness.md#release-blockers)
+
+## Source checks for the coverage continuation
+
+| Check | Result |
+|---|---|
+| Syntax and formatting | Parsed 13 C# and four TypeScript source files. Relative TypeScript imports and Prettier checks passed. |
+| Repository hygiene | Whitespace and redacted Gitleaks checks passed. The imported specification hash is unchanged. |
+| Builds and execution | Deferred by the owner. Suites, the performance fixture, the local model and the workflow were not run. |
 
 ## Source checks for the release verification slice
 
